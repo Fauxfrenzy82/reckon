@@ -59,6 +59,26 @@ def acquire(
     typer.echo(json.dumps(result, indent=2))
 
 
+@app.command("acquire-latest")
+def acquire_latest(
+    package_id: str = typer.Argument(..., help="Exact Android package ID to acquire."),
+    output: Path = typer.Option(
+        Path("./artifacts"), "--output", "-o", help="Artifact directory."
+    ),
+) -> None:
+    """Acquire the newest indexed version of one exact package ID."""
+    try:
+        candidates = discover_fdroid(query=package_id, limit=5000)
+        matches = [item for item in candidates if item.package_id == package_id]
+        if not matches:
+            raise ValueError("Package ID was not present in the verified F-Droid catalogue.")
+        latest = max(matches, key=lambda item: item.version_code)
+        result = acquire_apk(latest, output)
+    except Exception as exc:
+        raise typer.BadParameter(f"Latest-version acquisition failed: {exc}") from exc
+    typer.echo(json.dumps(result, indent=2))
+
+
 @app.command()
 def inspect(
     apk: Path = typer.Argument(
