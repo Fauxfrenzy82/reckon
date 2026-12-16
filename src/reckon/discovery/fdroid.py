@@ -10,7 +10,7 @@ import requests
 from fdroidserver import index as fdroid_index
 
 REPO_URL = "https://f-droid.org/repo/"
-# F-Droid documents this SHA-256 as the official repository/index signing key.
+# F-Droid publishes this SHA-256 as the official repository/index signing key.
 FDROID_REPO_KEY_SHA256 = "43238d512c1e5eb2d6569f4a3afbf5523418b82e0a3ed1552770abb9a9c9ccab"
 MAX_INDEX_BYTES = 100 * 1024 * 1024
 
@@ -54,21 +54,30 @@ def _download_index(session: requests.Session) -> Path:
 
 
 def discover(query: str | None = None, limit: int = 200) -> list[PackageCandidate]:
-    """Read only the official catalogue after validating its pinned signing key."""
+    """Read the official catalogue after verifying its pinned legacy JAR signature."""
     if limit < 1 or limit > 5000:
         raise ValueError("limit must be between 1 and 5000")
     with requests.Session() as session:
-        session.headers.update({"User-Agent": "Reckon/0.2 (+https://github.com/Fauxfrenzy82/reckon)"})
+        session.headers.update(
+            {"User-Agent": "Reckon/0.2 (+https://github.com/Fauxfrenzy82/reckon)"}
+        )
         archive = _download_index(session)
     try:
-        # fdroidserver validates the JAR signature and checks the expected signer fingerprint.
+        # F-Droid index-v1 uses a legacy SHA-1 JAR signature; fdroidserver has
+        # a dedicated verifier that permits that algorithm while still verifying
+        # the signature and pinning the expected repository public-key fingerprint.
         index_data, _public_key, signer_fingerprint = fdroid_index.get_index_from_jar(
-            str(archive), fingerprint=FDROID_REPO_KEY_SHA256
+            str(archive),
+            fingerprint=FDROID_REPO_KEY_SHA256,
+            allow_deprecated=True,
         )
     finally:
         archive.unlink(missing_ok=True)
 
-    if str(signer_fingerprint).replace(":", "").lower() != FDROID_REPO_KEY_SHA256:
+    normalized_fingerprint = "".join(
+        char for char in str(signer_fingerprint).lower() if char in "0123456789abcdef"
+    )
+    if normalized_fingerprint != FDROID_REPO_KEY_SHA256:
         raise ValueError("F-Droid index signer fingerprint did not match the pinned key")
 
     apps = {app.get("packageName"): app for app in index_data.get("apps", [])}
@@ -83,7 +92,7 @@ def discover(query: str | None = None, limit: int = 200) -> list[PackageCandidat
         for item in versions:
             apk_name = str(item.get("apkName", ""))
             digest = str(item.get("hash", "")).lower()
-            if not apk_name or "/" in apk_name or "\\\\" in apk_name:
+            if not apk_name or "/" in apk_name or "\\" in apk_name:
                 continue
             if len(digest) != 64 or any(ch not in "0123456789abcdef" for ch in digest):
                 continue
@@ -91,14 +100,16 @@ def discover(query: str | None = None, limit: int = 200) -> list[PackageCandidat
             parsed = urlparse(apk_url)
             if parsed.scheme != "https" or parsed.hostname != "f-droid.org":
                 continue
-            found.append(PackageCandidate(
-                package_id=package_id,
-                name=name,
-                version_name=str(item.get("versionName", "")),
-                version_code=int(item.get("versionCode", 0)),
-                apk_name=apk_name,
-                apk_url=apk_url,
-                sha256=digest,
-            ))
+            found.append(
+                PackageCandidate(
+                    package_id=package_id,
+                    name=name,
+                    version_name=str(item.get("versionName", "")),
+                    version_code=int(item.get("versionCode", 0)),
+                    apk_name=apk_name,
+                    apk_url=apk_url,
+                    sha256=digest,
+                )
+            )
     found.sort(key=lambda candidate: (candidate.package_id, -candidate.version_code))
     return found[:limit]
