@@ -1,6 +1,14 @@
 name: Scheduled APK discovery
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - "src/reckon/discovery/**"
+      - "src/reckon/acquisition.py"
+      - "src/reckon/cli.py"
+      - "pyproject.toml"
+      - ".github/workflows/discovery.yml"
   schedule:
     - cron: "23 */6 * * *"
   workflow_dispatch:
@@ -35,9 +43,9 @@ jobs:
         run: |
           mkdir -p discovery-results
           if [ -n "$RECKON_QUERY" ]; then
-            reckon discover --query "$RECKON_QUERY" --limit 5000 > discovery-results/fdroid.json
+            recon discover --query "$RECKON_QUERY" --limit 5000 > discovery-results/fdroid.json
           else
-            reckon discover --limit 5000 > discovery-results/fdroid.json
+            recon discover --limit 5000 > discovery-results/fdroid.json
           fi
       - uses: actions/upload-artifact@v4
         with:
