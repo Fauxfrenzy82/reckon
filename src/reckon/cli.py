@@ -7,7 +7,6 @@ import os
 from pathlib import Path
 
 import typer
-from pydantic import SecretStr
 
 from .inspector import InspectionError, inspect_apk
 from .models import Provenance
@@ -17,13 +16,12 @@ app = typer.Typer(no_args_is_help=True, help="Reckon Android research lab.")
 
 @app.command()
 def inspect(
-    apk: Path = typer.Argument(..., exists=True, readable=True, help="Authorized local APK file."),
-    output: Path = typer.Option(Path("./case"), "--output", "-o", help="Directory for the JSON report."),
-    source: str = typer.Option("user-supplied", help="Provenance source label."),
-    source_url: str | None = typer.Option(None, help="Public source URL, if applicable."),
+    apk: Path = typer.Argument(..., exists=True, readable=True, help="Authorized local APK file."),  # noqa: B008
+    output: Path = typer.Option(Path("./case"), "--output", "-o", help="Directory for the JSON report."),  # noqa: B008
+    source: str = typer.Option("user-supplied", help="Provenance source label."),  # noqa: B008
+    source_url: str | None = typer.Option(None, help="Public source URL, if applicable."),  # noqa: B008
 ) -> None:
     """Fingerprint and inspect an APK without executing or extracting it."""
-    del SecretStr  # Keep credential-related imports out of the runtime path.
     max_mb = int(os.getenv("RECKON_MAX_APK_MB", "512"))
     try:
         report = inspect_apk(
