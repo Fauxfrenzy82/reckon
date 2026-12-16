@@ -7,6 +7,7 @@ from pathlib import Path
 from urllib.parse import urljoin, urlparse
 
 import requests
+from fdroidserver import common as fdroid_common
 from fdroidserver import index as fdroid_index
 
 REPO_URL = "https://f-droid.org/repo/"
@@ -63,9 +64,12 @@ def discover(query: str | None = None, limit: int = 200) -> list[PackageCandidat
         )
         archive = _download_index(session)
     try:
-        # F-Droid index-v1 uses a legacy SHA-1 JAR signature; fdroidserver has
-        # a dedicated verifier that permits that algorithm while still verifying
-        # the signature and pinning the expected repository public-key fingerprint.
+        # fdroidserver's verifier expects its command configuration to be initialized.
+        fdroid_common.read_config()
+        if not fdroid_common.set_command_in_config("jarsigner"):
+            raise RuntimeError("Java jarsigner is required to verify the F-Droid index")
+        # F-Droid index-v1 uses a legacy SHA-1 JAR signature. The dedicated verifier
+        # permits that algorithm while still checking the signature and pinned key.
         index_data, _public_key, signer_fingerprint = fdroid_index.get_index_from_jar(
             str(archive),
             fingerprint=FDROID_REPO_KEY_SHA256,
