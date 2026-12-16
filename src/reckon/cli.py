@@ -1,4 +1,4 @@
-"""Command-line interface for local, authorized APK inspection."""
+"""Command-line interface for discovery, acquisition and local APK inspection."""
 
 from __future__ import annotations
 
@@ -8,6 +8,8 @@ from pathlib import Path
 
 import typer
 
+from .acquisition import acquire as acquire_apk
+from .discovery.fdroid import discover as discover_fdroid
 from .inspector import InspectionError, inspect_apk
 from .models import Provenance
 
@@ -15,8 +17,43 @@ app = typer.Typer(no_args_is_help=True, help="Reckon Android research lab.")
 
 
 @app.command()
+def discover(
+    query: str | None = typer.Option(None, "--query", "-q", help="Filter by app name or package ID."),
+    limit: int = typer.Option(200, min=1, max=5000, help="Maximum package versions to return."),
+) -> None:
+    """Discover app versions from F-Droid's cryptographically verified catalogue."""
+    try:
+        candidates = discover_fdroid(query=query, limit=limit)
+    except Exception as exc:
+        raise typer.BadParameter(f"F-Droid discovery failed: {exc}") from exc
+    typer.echo(json.dumps([item.as_dict() for item in candidates], indent=2))
+
+
+@app.command()
+def acquire(
+    package_id: str = typer.Argument(..., help="Exact Android package ID from discover."),
+    version_code: int = typer.Argument(..., min=1, help="Exact version code from discover."),
+    output: Path = typer.Option(Path("./artifacts"), "--output", "-o", help="Artifact directory."),
+) -> None:
+    """Download one exact F-Droid version and verify its signed-index SHA-256."""
+    try:
+        candidates = discover_fdroid(query=package_id, limit=5000)
+        match = next(
+            (item for item in candidates
+             if item.package_id == package_id and item.version_code == version_code),
+            None,
+        )
+        if match is None:
+            raise ValueError("Exact package/version was not present in the verified catalogue.")
+        result = acquire_apk(match, output)
+    except Exception as exc:
+        raise typer.BadParameter(f"Acquisition refused or failed: {exc}") from exc
+    typer.echo(json.dumps(result, indent=2))
+
+
+@app.command()
 def inspect(
-    apk: Path = typer.Argument(..., exists=True, readable=True, help="Authorized local APK file."),  # noqa: B008
+    apk: Path = typer.Argument(..., exists=True, readable=True, help="Authorized APK file."),  # noqa: B008
     output: Path = typer.Option(Path("./case"), "--output", "-o", help="Directory for the JSON report."),  # noqa: B008
     source: str = typer.Option("user-supplied", help="Provenance source label."),  # noqa: B008
     source_url: str | None = typer.Option(None, help="Public source URL, if applicable."),  # noqa: B008
