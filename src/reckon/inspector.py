@@ -45,7 +45,10 @@ def inspect_apk(path: Path, provenance: Provenance, max_size_bytes: int) -> Insp
                     suspicious.append(info.filename)
                 if info.compress_size == 0 and info.file_size > 0:
                     suspicious.append(info.filename)
-                elif info.compress_size and info.file_size / info.compress_size > MAX_COMPRESSION_RATIO:
+                elif (
+                    info.compress_size
+                    and info.file_size / info.compress_size > MAX_COMPRESSION_RATIO
+                ):
                     suspicious.append(info.filename)
 
             dex_files = sorted(
@@ -60,9 +63,13 @@ def inspect_apk(path: Path, provenance: Provenance, max_size_bytes: int) -> Insp
             )
             has_manifest = "AndroidManifest.xml" in names
             if not has_manifest:
-                raise InspectionError("ZIP is missing AndroidManifest.xml; not recognized as an APK.")
+                raise InspectionError(
+                    "ZIP is missing AndroidManifest.xml; not recognized as an APK."
+                )
             if suspicious:
-                notes = ["Potentially unsafe archive entries detected; do not extract automatically."]
+                notes = [
+                    "Potentially unsafe archive entries detected; do not extract automatically."
+                ]
             else:
                 notes = ["Static container inspection only; no APK code was executed."]
             record = ArtifactRecord(
