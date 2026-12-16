@@ -1,4 +1,4 @@
-name: Scheduled APK discovery
+name: Scheduled APK discovery and acquisition
 
 on:
   push:
@@ -17,6 +17,11 @@ on:
         description: Optional application name or package ID filter
         required: false
         type: string
+      acquire_package:
+        description: Exact F-Droid package ID to acquire (blank disables acquisition)
+        required: false
+        default: "org.fdroid.fdroid"
+        type: string
 
 permissions:
   contents: read
@@ -28,7 +33,7 @@ concurrency:
 jobs:
   discover:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -41,14 +46,22 @@ jobs:
         env:
           RECKON_QUERY: ${{ inputs.query }}
         run: |
-          mkdir -p discovery-results
+          mkdir -p discovery-results artifacts
           if [ -n "$RECKON_QUERY" ]; then
             recon discover --query "$RECKON_QUERY" --limit 5000 > discovery-results/fdroid.json
           else
             recon discover --limit 5000 > discovery-results/fdroid.json
           fi
+      - name: Acquire latest APK for the configured package
+        env:
+          RECKON_ACQUIRE_PACKAGE: ${{ inputs.acquire_package || 'org.fdroid.fdroid' }}
+        if: env.RECKON_ACQUIRE_PACKAGE != ''
+        run: recon acquire-latest "$RECKON_ACQUIRE_PACKAGE" --output ./artifacts
       - uses: actions/upload-artifact@v4
         with:
-          name: reckon-discovery-${{ github.run_id }}
-          path: discovery-results/fdroid.json
+          name: reckon-discovery-and-apk-${{ github.run_id }}
+          path: |
+            discovery-results/fdroid.json
+            artifacts/*.apk
+          if-no-files-found: error
           retention-days: 14
