@@ -1,0 +1,46 @@
+name: Scheduled APK discovery
+
+on:
+  schedule:
+    - cron: "23 */6 * * *"
+  workflow_dispatch:
+    inputs:
+      query:
+        description: Optional application name or package ID filter
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: reckon-discovery
+  cancel-in-progress: false
+
+jobs:
+  discover:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - name: Install Reckon
+        run: python -m pip install -e ".[dev]"
+      - name: Verify official F-Droid index and discover APK versions
+        env:
+          RECKON_QUERY: ${{ inputs.query }}
+        run: |
+          mkdir -p discovery-results
+          if [ -n "$RECKON_QUERY" ]; then
+            reckon discover --query "$RECKON_QUERY" --limit 5000 > discovery-results/fdroid.json
+          else
+            reckon discover --limit 5000 > discovery-results/fdroid.json
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: reckon-discovery-${{ github.run_id }}
+          path: discovery-results/fdroid.json
+          retention-days: 14
