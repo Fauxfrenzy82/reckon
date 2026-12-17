@@ -208,15 +208,14 @@ def inspect_game_data(path: str | Path) -> dict[str, Any]:
             for element in root.iter("shape"):
                 kind = element.get("type", "unknown")
                 shape_counts[kind] += 1
-                if len(shapes) < 12:
-                    shapes.append({
-                        key: element.get(key)
-                        for key in (
-                            "name", "type", "length", "width", "height",
-                            "radius", "position", "rotation",
-                        )
-                        if element.get(key) is not None
-                    })
+                shapes.append({
+                    key: element.get(key)
+                    for key in (
+                        "name", "type", "length", "width", "height",
+                        "radius", "position", "rotation", "scale",
+                    )
+                    if element.get(key) is not None
+                })
             shape_samples.append({
                 "file": name,
                 "shape_count": sum(1 for element in root.iter("shape")),
@@ -278,7 +277,8 @@ def inspect_game_data(path: str | Path) -> dict[str, Any]:
                 "files_found": len(shape_files),
                 "valid_xml_files": valid_shape_files,
                 "shape_type_counts": dict(sorted(shape_counts.items())),
-                "samples": shape_samples[:20],
+                "total_shapes": sum(item["shape_count"] for item in shape_samples),
+                "definitions": shape_samples,
             },
             "levels": levels,
             "model_asset_count": len(model_files),
