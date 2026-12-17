@@ -1,0 +1,118 @@
+# Asphalt Nitro 1.8.0a — baseline reverse-engineering findings
+
+**Evidence baseline:** com.gameloft.android.ANMP.GloftAGHM · version 1.8.0a · code 18001
+
+**APK SHA-256:** fa49bb458d9991a52e5b05126b925be63dfe21a97e359f9d99212a4405131561
+
+**Scope:** static analysis of the acquired APK and its embedded data archive. The game has not been executed.
+
+## 1. Android package structure
+
+- Minimum Android SDK: 21.
+- Target SDK: 33.
+- Application class: com.gameloft.android.ANMP.GloftAGHM.FrameworkApplication.
+- Main launcher: com.gameloft.android.ANMP.GloftAGHM.MainActivity.
+- debuggable=false.
+- Manifest inventory: 89 activities, 19 services, 19 broadcast receivers and 11 content providers.
+- Permissions include Internet/network state, coarse location, legacy external storage, wake lock, billing, notifications, advertising identifiers and Firebase messaging.
+
+The package includes Google Play Billing 6.0.1, Google Play Games metadata, Facebook integration, Firebase messaging, AppLovin/Tapjoy advertising callbacks, and Didomi consent callbacks. These are integrations identified from package metadata and native exports, not proof that their remote services remain operational.
+
+## 2. APK composition
+
+The APK contains 2,436 ZIP entries and expands to approximately 126.9 MB.
+
+- Six DEX files: classes.dex through classes5.dex, plus assets/audience_network.dex.
+- All six DEX headers report version 035.
+- 45 native shared libraries are present across ARM64, ARMv7, ARM, x86 and x86_64 directories.
+- The main game library libasphaltnitro.so is present for ARM64 and ARMv7. It is not present in the x86 or x86_64 library directories.
+- ARM64 libasphaltnitro.so is 14,620,912 bytes; ARMv7 is 11,435,512 bytes.
+- The APK also contains libgenerator.so, libquack.so and libquickjs.so.
+
+The main native library links to Android OpenGL ES (libGLESv2.so), EGL, OpenSLES, Android system libraries, zlib, libc++ and libc. This is consistent with a native-rendered game; it is not enough by itself to identify the proprietary engine.
+
+## 3. Embedded game data
+
+The APK embeds assets/data01.zip:
+
+- Size: 30,851,145 bytes.
+- SHA-256: 6ead89a22ad1a6780d7691c661b5e6c307cfb479605570a519aee22acf1ba83f.
+- Entries: 1,457.
+- Expanded size: 95,322,137 bytes.
+
+This is not a generic Unity assets/bin/Data or Unreal .pak layout. It uses game-specific formats and directories. The current evidence supports describing it as a custom Gameloft asset pipeline; a precise engine lineage still requires code-level corroboration.
+
+### Asset inventory
+
+| Asset family | Observed count | Initial interpretation |
+|---|---:|---|
+| .pig | 379 | Model/geometry asset family |
+| .sbsbin | 464 | Texture/material pipeline candidates |
+| .tga | 121 | Texture images |
+| .tga__alpha | 27 | Separate alpha texture planes |
+| .bclara | 7 | Level/scene data |
+| .blibclara | 1 | Shared level/scene library |
+| .bgin | 40 | GUI layout/screen data |
+| .shapedef | 65 | Collision/shape definitions |
+| .coll | 13 | Collision data |
+| .anim | 15 | Animation data |
+| .ogg | 20 | Audio |
+| .mpc | 40 | Proprietary/uncategorized audio candidates pending format inspection |
+
+The seven .bclara files are Alps, Brazil, China, Iceland, Italy, menu and Nevada. There are 376 model files under models/, including 55 files whose names begin car_. The file names provide a direct starting index for the vehicle asset catalogue.
+
+### Device and graphics profiles
+
+gameprofiles/gameprofiles.json contains:
+- 5 CPU profiles.
+- 15 GPU profiles.
+- 12 optimization profiles.
+- 8 resolution profiles.
+- 56 device-specific override groups.
+- 4 memory profiles, 3 LOD-generation profiles and 2 cache profiles.
+
+GPU profiles map named renderer families to graphics options and gameplay frame-rate caps. Observed gameplay caps range from 17 to 28 FPS, with 30 FPS menu caps. CPU profiles explicitly toggle quality physics, traffic cars, breakables, particles and AI car sounds. This is valuable evidence for reconstructing the game's device-tier and performance-selection logic.
+
+misc/GameOptions.json contains a second, structured set of defaults, selections, overrides and priority groups. It should be parsed as a configuration schema rather than treated as opaque binary data.
+
+## 4. Native bridge and subsystem map
+
+The ARM64 core library exposes JNI entry points for:
+
+- GL2JNILib: initialization, renderer selection, resize, frame step, touch, accelerometer, orientation and lifecycle callbacks.
+- PackageUtils.JNIBridge: native initialization, activity lifecycle, input, audio focus, battery, connection type and asset access.
+- GameAPI and Facebook social callbacks.
+- IAP/federation operations, including CRM URL/feed, datacenter, access token and user credential accessors.
+- Game installer and GDRM policy functions.
+- In-game browser and reward callbacks.
+- Ads provider callbacks and Didomi consent events.
+
+This provides a useful bridge map between the Android Java/Kotlin layer and the native game engine. It also identifies the first native functions to inspect in Ghidra: JNI_OnLoad, GL2JNILib_init, GL2JNILib_step, GL2JNILib_setPaths, NativeInit, installer/GDRM functions and the IAP/CRM bridge.
+
+### Network host candidates
+
+Static strings in the ARM64 core library include these hostnames:
+
+- game-static.gameloft.com
+- gllive.gameloft.com
+- 201205igp.gameloft.com
+- play.google.com
+
+These are static host candidates only. They are not evidence of current DNS resolution, successful API calls, server availability or current game-service compatibility.
+
+## 5. Immediate research priorities
+
+1. **Decode the custom asset formats.** Start with .bclara, .blibclara, .pig, .sbsbin and .bgin; establish magic bytes, version fields, endianness, compression, indexes and cross-references before writing converters.
+2. **Map scene and vehicle relationships.** Correlate level files, collision definitions, model names, animations, shaders and GUI resources.
+3. **Map the Java-to-native bridge.** Use JADX class inventory alongside the JNI exports to identify initialization order, asset path setup and native lifecycle.
+4. **Analyze the core engine.** Ghidra headless analysis targets ARM64 libasphaltnitro.so. The function inventory and selected decompiler checks should guide targeted inspection rather than attempting to decompile every instruction blindly.
+5. **Separate offline game logic from online dependencies.** Identify which services are optional, which are required for startup/progression, and which are obsolete. Do not assume old endpoints or authentication flows still work.
+6. **Build a format-aware extraction layer.** Preserve original files and hashes, support read-only parsing first, and add conversion only after format validation and round-trip tests.
+
+## 6. Evidence limitations
+
+- DEX decompilation is a best-effort reconstruction, not original source.
+- Engine-format names are hypotheses until their binary structures are validated.
+- The APK does not prove that all game content is embedded; no absence-of-OBB conclusion should be drawn from this APK alone.
+- Static strings do not establish live service behavior.
+- No runtime execution, online login, purchase, DRM bypass or anti-cheat interaction was performed.
