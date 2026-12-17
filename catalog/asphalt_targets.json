@@ -251,6 +251,23 @@
             ".mpc": "musepack_sv8_audio",
             ".shapedef": "xml_collision_shape_definitions",
             ".ogg": "ogg_container"
+          },
+          "audio_inventory": {
+            "files_probed": 60,
+            "codec_counts": {
+              "musepack8": 40,
+              "vorbis": 20
+            },
+            "sample_rate_counts": {
+              "22050": 10,
+              "32000": 50
+            },
+            "channel_counts": {
+              "1": 56,
+              "2": 4
+            },
+            "probe_errors": 0,
+            "tool": "ffprobe"
           }
         },
         "level_files": [
