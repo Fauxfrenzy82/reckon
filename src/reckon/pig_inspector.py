@@ -592,6 +592,28 @@ def export_pig_archive(archive_path: Path, output_dir: Path) -> dict[str, Any]:
     unclassified vertex-tail bytes remain attached as glTF extras/bufferViews.
     """
     report = inspect_pig_archive(archive_path, include_geometry=True)
+    from .texture_inspector import export_texture_archive
+
+    texture_report = export_texture_archive(archive_path, output_dir)
+    texture_lookup: dict[str, str] = {}
+    ambiguous_texture_stems: set[str] = set()
+    for texture in texture_report["files"]:
+        if not texture.get("output") or texture["source"].lower().endswith(".tga__alpha"):
+            continue
+        stem = Path(texture["source"]).stem.casefold()
+        if stem in texture_lookup:
+            ambiguous_texture_stems.add(stem)
+        else:
+            texture_lookup[stem] = texture["output"]
+    for stem in ambiguous_texture_stems:
+        texture_lookup.pop(stem, None)
+    all_texture_refs = {
+        name for model in report["models"] if model.get("status") == "parsed"
+        for name in model["texture_names"]
+    }
+    matched_texture_refs = {
+        name for name in all_texture_refs if Path(name).stem.casefold() in texture_lookup
+    }
     model_dir = output_dir / "models"
     model_dir.mkdir(parents=True, exist_ok=True)
     exported = []
@@ -611,7 +633,11 @@ def export_pig_archive(archive_path: Path, output_dir: Path) -> dict[str, Any]:
         accessors: list[dict[str, Any]] = []
         gltf_meshes: list[dict[str, Any]] = []
         materials: list[dict[str, Any]] = []
-        material_indices: dict[str, int] = {}
+        images: list[dict[str, Any]] = []
+        texture_assets: list[dict[str, Any]] = []
+        image_indices: dict[str, int] = {}
+        texture_indices: dict[str, int] = {}
+        material_indices: dict[tuple[str, tuple[str, ...]], int] = {}
         scenes: list[dict[str, Any]] = []
         gltf_nodes: list[dict[str, Any]] = []
         lod_values = sorted({
@@ -665,32 +691,60 @@ def export_pig_archive(archive_path: Path, output_dir: Path) -> dict[str, Any]:
             accessors.append(accessor)
             return accessor_index
 
-        def material_index(name: str, textures: list[str]) -> int:
-            if name in material_indices:
-                return material_indices[name]
-            slots = [
-                {
-                    "slot": index,
+        def texture_index(filename: str) -> int | None:
+            output = texture_lookup.get(Path(filename).stem.casefold())
+            if not output:
+                return None
+            if output not in texture_indices:
+                image_index = len(images)
+                images.append({
+                    "name": Path(output).stem,
+                    "uri": f"../{output}",
+                })
+                texture_indices[output] = len(texture_assets)
+                texture_assets.append({"source": image_index})
+            return texture_indices[output]
+
+        def material_index(name: str, texture_names: list[str]) -> int:
+            key = (name, tuple(texture_names))
+            if key in material_indices:
+                return material_indices[key]
+            slots = []
+            for slot, filename in enumerate(texture_names):
+                if not filename:
+                    continue
+                matched = texture_index(filename)
+                slots.append({
+                    "slot": slot,
                     "filename": filename,
                     "semantic": (
-                        "diffuse" if index == 0 else
-                        "normal" if index == 2 else "unknown"
+                        "diffuse" if slot == 0 else
+                        "normal" if slot == 2 else "unknown"
                     ),
-                }
-                for index, filename in enumerate(textures) if filename
-            ]
-            index = len(materials)
-            material_indices[name] = index
-            materials.append({
+                    "exported": matched is not None,
+                })
+            pbr: dict[str, Any] = {
+                "baseColorFactor": [1.0, 1.0, 1.0, 1.0],
+                "metallicFactor": 0.0,
+                "roughnessFactor": 1.0,
+            }
+            if texture_names:
+                diffuse = texture_index(texture_names[0]) if texture_names[0] else None
+                if diffuse is not None:
+                    pbr["baseColorTexture"] = {"index": diffuse}
+            material: dict[str, Any] = {
                 "name": name or "unnamed",
                 "doubleSided": True,
-                "pbrMetallicRoughness": {
-                    "baseColorFactor": [1.0, 1.0, 1.0, 1.0],
-                    "metallicFactor": 0.0,
-                    "roughnessFactor": 1.0,
-                },
+                "pbrMetallicRoughness": pbr,
                 "extras": {"source_texture_slots": slots},
-            })
+            }
+            if len(texture_names) > 2 and texture_names[2]:
+                normal = texture_index(texture_names[2])
+                if normal is not None:
+                    material["normalTexture"] = {"index": normal}
+            index = len(materials)
+            material_indices[key] = index
+            materials.append(material)
             return index
 
         for lod_number in lod_values:
@@ -853,6 +907,8 @@ def export_pig_archive(archive_path: Path, output_dir: Path) -> dict[str, Any]:
             "nodes": gltf_nodes,
             "meshes": gltf_meshes,
             "materials": materials,
+            "images": images,
+            "textures": texture_assets,
             "buffers": [{"uri": bin_name, "byteLength": len(binary)}],
             "bufferViews": buffer_views,
             "accessors": accessors,
@@ -878,6 +934,14 @@ def export_pig_archive(archive_path: Path, output_dir: Path) -> dict[str, Any]:
         "failed_model_count": len(failures),
         "exported_mesh_count": sum(item["mesh_count"] for item in exported),
         "exported_binary_bytes": sum(item["binary_bytes"] for item in exported),
+        "texture_reference_count": len(all_texture_refs),
+        "matched_texture_reference_count": len(matched_texture_refs),
+        "unmatched_texture_references": sorted(all_texture_refs - matched_texture_refs),
+        "texture_export": {
+            "texture_member_count": texture_report["texture_member_count"],
+            "unsupported_count": texture_report["unsupported_count"],
+            "format_counts": texture_report["format_counts"],
+        },
         "models": exported,
         "failures": failures,
         "limitations": [
@@ -887,9 +951,10 @@ def export_pig_archive(archive_path: Path, output_dir: Path) -> dict[str, Any]:
                 "LOD 1 is the default scene."
             ),
             (
-                "Texture files are not converted or attached yet; source "
-                "slot names remain in material extras."
+                "Recognized PVR textures are converted to PNG and diffuse/normal "
+                "slots are attached when filenames match."
             ),
+            "Unmatched source texture references remain in material extras and the manifest.",
             (
                 "Unknown per-vertex tail bytes are preserved in untyped "
                 "bufferViews for further analysis."
