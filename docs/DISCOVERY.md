@@ -16,6 +16,24 @@ The same verification process is applied independently to F-Droid's archive inde
 older package versions where F-Droid retains them. Each candidate retains its source identifier
 and exact repository URL, so an archived artifact is never mislabelled as a current release.
 
+## Additional discovery sources
+
+### IzzyOnDroid
+
+Reckon reads the F-Droid-compatible repository index from `https://apt.izzysoft.de/fdroid/repo/` and pins its published signing-key fingerprint `3bf0d6abfeae2f401707b6d966be743bf0eee49c2561b9ba39073711f628937a`. APK SHA-256 values are checked against that signed index. The acquisition host allowlist includes `apt.izzysoft.de`.
+
+### GitHub Releases
+
+The public GitHub REST API can enumerate release assets from a known developer repository and search for candidate Android source repositories. APK-like assets are catalogued, including release tag, source repository, file size, published date and any SHA-256 digest supplied by GitHub. Public release metadata is not itself a signed trust anchor; assets are not automatically acquired by this connector. Publisher identity, APK signing certificate and a trusted digest must be established before promoting an asset to verified acquisition.
+
+### APKMirror
+
+The connector searches public APKMirror release pages and returns candidate listing URLs. It is deliberately metadata-only. APKMirror may rate-limit or block automated access; Reckon stops on 403/429/503 and never attempts to defeat Cloudflare, authentication, interstitials or download controls. A listing page is a lead, not proof of authenticity. APKMirror states that it checks signatures and preserves developer signing identities for previously published apps, but Reckon must independently inspect the acquired APK and compare its certificate with trusted evidence.
+
+### Source registry
+
+`recon sources` reports each connector, trust tier, discovery mechanism, verification method and whether automated acquisition is enabled. New connectors should implement this registry contract rather than being embedded in the CLI.
+
 ## Commands
 
 - `recon discover [--query TEXT] [--limit N]` lists package/version candidates from the signed main and archive catalogues.
