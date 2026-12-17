@@ -59,11 +59,17 @@ jobs:
             args+=(--acquire-package "$RECKON_ACQUIRE_PACKAGE" --output ./artifacts)
           fi
           recon discover "${args[@]}" > discovery-results/fdroid.json
+      - name: Run cross-source discovery sweep
+        env:
+          RECKON_HUNT_QUERY: ${{ inputs.query || 'Asphalt Nitro' }}
+        run: |
+          recon hunt "$RECKON_HUNT_QUERY" > discovery-results/cross-source.json
       - uses: actions/upload-artifact@v4
         with:
           name: reckon-discovery-and-apk-${{ github.run_id }}
           path: |
             discovery-results/fdroid.json
+            discovery-results/cross-source.json
             artifacts/*.apk
           if-no-files-found: error
           retention-days: 14
