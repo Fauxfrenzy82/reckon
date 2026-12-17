@@ -85,3 +85,6 @@ The dedicated `Analyze Asphalt Nitro baseline` workflow downloads the immutable 
 
 
 The Nitro benchmark also performs targeted ARM64 native-library analysis with `readelf`, exported-symbol inventory and string indicators. A separate Ghidra headless workflow imports only the pinned ARM64 core engine library for function inventory and decompiler validation. These passes are static and never execute the game.
+
+
+The first-pass Nitro findings, including the embedded asset archive, native bridge, CPU/GPU profiles and format hypotheses, are recorded in [docs/ASPHALT_NITRO_BASELINE_ANALYSIS.md](docs/ASPHALT_NITRO_BASELINE_ANALYSIS.md). The current static evidence is catalogued in `catalog/asphalt_targets.json`; JADX and Ghidra analysis jobs are tracked separately so their completion is not conflated with the initial inventory.
