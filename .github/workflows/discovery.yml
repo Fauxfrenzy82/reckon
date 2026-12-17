@@ -68,6 +68,9 @@ jobs:
           if [ -n "$RECKON_TARGET_PACKAGE" ]; then
             recon discover-remote "$RECKON_TARGET_PACKAGE" --apkcombo-slug asphalt-nitro --archive-query "Asphalt Nitro" > discovery-results/remote-sources.json
           fi
+      - name: Acquire pinned Asphalt Nitro 1.8.0a
+        if: ${{ inputs.target_package == 'com.gameloft.android.ANMP.GloftAGHM' }}
+        run: recon acquire-asphalt-nitro --output ./artifacts/asphalt-nitro-1.8.0a
       - name: Install pinned Packrat adapter
         if: ${{ inputs.run_packrat && inputs.target_package != '' }}
         run: python -m pip install "git+https://github.com/sp00nznet/Packrat.git@e39de0a19cac00b3cbca04c99788989bd7f53e73"
