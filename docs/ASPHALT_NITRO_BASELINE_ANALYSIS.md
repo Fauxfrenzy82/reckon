@@ -147,7 +147,7 @@ Ghidra 12.2 headless analysis completed on the ARM64 core library:
 - Analysis completed successfully in approximately 172 seconds.
 
 The first pass reported 424 unresolved external symbols because Android platform and vendor shared-library definitions were not configured in the Ghidra project. There were also isolated p-code/decompiler warnings and no DWARF debug information. The function inventory is therefore useful for navigation and call-graph construction, but not yet a fully typed native reconstruction. The next Ghidra improvement is to supply the matching Android NDK/API library stubs and refine signatures for the JNI bridge.
-A focused second pass expanded to 37 JNI, installer, DRM, IAP, renderer and internal helper functions; all 37 decompiled successfully. Direct call relationships were exported for 23 functions. The call inventory now shows:
+A third Ghidra pass expanded the targeted set to 61 JNI, installer, DRM, IAP, renderer and internal helper functions; all 61 decompiled successfully. Direct call relationships were exported for 41 functions. The latest function inventory contains 32,012 discovered functions. The call inventory now shows:
 - JNI_OnLoad calls internal initialization routines FUN_0058f954 and FUN_00597b2c.
 - PackageUtils JNIBridge NativeInit calls FUN_00591f84.
 - GL2JNILib init calls FUN_00289d18 and FUN_0060f2c0; setPaths calls FUN_005878ac, FUN_0060eed0 and FUN_0060f450.
@@ -157,6 +157,8 @@ A focused second pass expanded to 37 JNI, installer, DRM, IAP, renderer and inte
 These FUN_ addresses are Ghidra auto-names, not semantic identifications. They are now the next targeted decompilation set, allowing the analysis to move inward from exported JNI wrappers without guessing what the internal routines do.
 
 The DRM helper chain is now visible at one level deeper: FUN_00285800 calls FUN_0028558c and sprintf; FUN_00285a10 calls FUN_00285800; GDRMPolicy.processServer calls FUN_00285800; and GDRMPolicy.nativeAllow calls both helpers plus malloc. This identifies the internal call path to study, but the helper semantics remain unassigned until their decompiled behavior is reviewed.
+
+The Android native startup path is now more concrete: JNIBridge.NativeInit calls FUN_00591f84, which fans out to FUN_00588dbc (Android ALooper and ASensorManager setup), FUN_005913a4 (engine initialization) and FUN_00591ed8 (Android AAssetManager_fromJava asset access). JNI_OnLoad enters FUN_0058f954 and FUN_00597b2c. The renderer path is separately exposed: GL2JNILib.init calls FUN_0060f2c0 and GL2JNILib.setPaths calls FUN_0060f450, while resize reaches FUN_0060f5fc. This separates sensor/input initialization, Android asset access, renderer initialization and path setup into distinct subsystems.
 
 
 ### Network host candidates
