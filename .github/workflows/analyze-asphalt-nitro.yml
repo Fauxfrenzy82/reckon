@@ -7,6 +7,8 @@ on:
     paths:
       - "src/reckon/static_analysis.py"
       - "src/reckon/game_data_inspector.py"
+      - "src/reckon/clara_inspector.py"
+      - "src/reckon/vendor/clara/**"
       - "src/reckon/cli.py"
       - "tests/test_static_analysis.py"
       - ".github/workflows/analyze-asphalt-nitro.yml"
@@ -86,6 +88,11 @@ jobs:
             --output reports/asphalt-nitro-1.8.0a/data01-inspection
           recon inspect-game-data reports/asphalt-nitro-1.8.0a/extracted/assets/data01.zip \
             --output reports/asphalt-nitro-1.8.0a/data01-inspection
+      - name: Inspect Clara v12 scene and library containers
+        continue-on-error: true
+        run: |
+          recon inspect-clara reports/asphalt-nitro-1.8.0a/extracted/assets/data01.zip \
+            --output reports/asphalt-nitro-1.8.0a/clara-inspection
       - name: Probe embedded Musepack and Ogg audio
         shell: bash
         run: |
@@ -480,6 +487,7 @@ jobs:
               "- dex-list.txt, dex-defined-classes.txt, dex-all-class-references.txt: DEX structure and class references.",
               "- dex-class-existence.json, java-bridge-call-map.json: installer/DRM presence and Java-to-native call map.",
               "- data01-inspection/: embedded game-data and collision-shape inventory.",
+              "- clara-inspection/: Clara v12 BCLARA/BLIBCLARA parsing and round-trip evidence.",
               "- native-analysis/: ELF headers, dynamic symbols and filtered native string indicators.",
               "- audio-format-inventory.json: FFprobe results for every embedded .mpc and .ogg file.",
               "- decompiled-code-inventory.json: Gameloft class/method inventory and decompiler error summary.",
