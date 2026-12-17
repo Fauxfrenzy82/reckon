@@ -99,7 +99,9 @@ class _Reader:
         return value
 
 
-def inspect_pig(\n    data: bytes, source_name: str = "<memory>", *, include_geometry: bool = False,\n) -> dict[str, Any]:
+def inspect_pig(
+    data: bytes, source_name: str = "<memory>", *, include_geometry: bool = False,
+) -> dict[str, Any]:
     """Inspect PIG hierarchy and mesh metadata without decoding geometry."""
     reader = _Reader(data, source_name)
     reader.marker("file")
