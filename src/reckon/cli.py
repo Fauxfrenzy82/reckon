@@ -36,8 +36,14 @@ def discover(
 ) -> None:
     """Discover versions from signed F-Droid and IzzyOnDroid catalogues."""
     try:
-        candidates = discover_fdroid(query=query, limit=limit)
-        result: dict[str, object] = {"candidates": [item.as_dict() for item in candidates]}
+        source_errors: dict[str, str] = {}
+        candidates = discover_fdroid(
+            query=query, limit=limit, source_errors=source_errors
+        )
+        result: dict[str, object] = {
+            "candidates": [item.as_dict() for item in candidates],
+            "source_errors": source_errors,
+        }
         if acquire_package:
             matches = [item for item in candidates if item.package_id == acquire_package]
             if not matches:
@@ -160,9 +166,14 @@ def hunt(
     }
 
     try:
+        signed_errors: dict[str, str] = {}
         report["source_results"]["signed_repositories"] = [
-            item.as_dict() for item in discover_fdroid(query=query, limit=limit * 10)
+            item.as_dict()
+            for item in discover_fdroid(
+                query=query, limit=limit * 10, source_errors=signed_errors
+            )
         ]
+        report["source_errors"].update(signed_errors)
     except Exception as exc:
         report["source_errors"]["signed_repositories"] = str(exc)
 
