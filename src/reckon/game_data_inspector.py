@@ -4,6 +4,7 @@ from __future__ import annotations
 import hashlib
 import json
 import zipfile
+import xml.etree.ElementTree as ET
 from collections import Counter
 from pathlib import Path, PurePosixPath
 from typing import Any
@@ -143,6 +144,41 @@ def inspect_game_data(path: str | Path) -> dict[str, Any]:
             data = _read_json(archive, "misc/snsconfig.json")
             sns = data.get("snsConfig", {})
 
+        shape_files = [
+            name for name in names if name.startswith("collisions/")
+            and name.lower().endswith(".shapedef")
+        ]
+        shape_counts = Counter()
+        shape_samples = []
+        valid_shape_files = 0
+        for name in shape_files:
+            info = archive.getinfo(name)
+            if info.file_size > 1_000_000:
+                continue
+            try:
+                root = ET.fromstring(archive.read(name))
+            except ET.ParseError:
+                continue
+            valid_shape_files += 1
+            shapes = []
+            for element in root.iter("shape"):
+                kind = element.get("type", "unknown")
+                shape_counts[kind] += 1
+                if len(shapes) < 12:
+                    shapes.append({
+                        key: element.get(key)
+                        for key in (
+                            "name", "type", "length", "width", "height",
+                            "radius", "position", "rotation",
+                        )
+                        if element.get(key) is not None
+                    })
+            shape_samples.append({
+                "file": name,
+                "shape_count": sum(1 for element in root.iter("shape")),
+                "shapes": shapes,
+            })
+
         format_samples = {}
         sample_extensions = {
             ".bclara", ".blibclara", ".bgin", ".pig", ".sbsbin",
@@ -194,6 +230,12 @@ def inspect_game_data(path: str | Path) -> dict[str, Any]:
             "folder_counts": dict(sorted(folders.items())),
             "extension_counts": dict(sorted(extensions.items())),
             "format_fingerprints": format_samples,
+            "shape_definitions": {
+                "files_found": len(shape_files),
+                "valid_xml_files": valid_shape_files,
+                "shape_type_counts": dict(sorted(shape_counts.items())),
+                "samples": shape_samples[:20],
+            },
             "levels": levels,
             "model_asset_count": len(model_files),
             "vehicle_model_count": len(vehicle_models),
