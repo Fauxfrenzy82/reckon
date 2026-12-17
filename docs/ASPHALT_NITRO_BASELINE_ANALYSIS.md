@@ -108,6 +108,17 @@ The ARM64 core library exposes JNI entry points for:
 
 This provides a useful bridge map between the Android Java/Kotlin layer and the native game engine. It also identifies the first native functions to inspect in Ghidra: JNI_OnLoad, GL2JNILib_init, GL2JNILib_step, GL2JNILib_setPaths, NativeInit, installer/GDRM functions and the IAP/CRM bridge.
 
+### Ghidra first native pass
+
+Ghidra 12.2 headless analysis completed on the ARM64 core library:
+
+- 32,014 functions discovered.
+- 63 selected bridge/installer/IAP/asset-related functions passed decompiler validation.
+- 153 JNI-named exported functions were present in the ELF dynamic symbol inventory.
+- Analysis completed successfully in approximately 172 seconds.
+
+The first pass reported 424 unresolved external symbols because Android platform and vendor shared-library definitions were not configured in the Ghidra project. There were also isolated p-code/decompiler warnings and no DWARF debug information. The function inventory is therefore useful for navigation and call-graph construction, but not yet a fully typed native reconstruction. The next Ghidra improvement is to supply the matching Android NDK/API library stubs and refine signatures for the JNI bridge.
+
 ### Network host candidates
 
 Static strings in the ARM64 core library include these hostnames:
