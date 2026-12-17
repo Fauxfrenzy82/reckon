@@ -38,6 +38,40 @@ def _walk_folder(
             names[f"{kind}s"].append(str(record["name"]))
 
 
+_REFERENCE_PROPERTIES = {
+    "CarId", "CarName", "CarVisualDefs", "CarChassisDef", "CarPhysicsDef",
+    "GhostVisualDef", "InfectedVisualDef", "PoliceVisualDef", "EngineSound",
+    "EngineSoundForNPC", "AvailableInGame", "Country", "Region", "Manufactorer",
+    "Class", "Year", "Model", "ReflectedModel", "Materials", "SimpleMtls",
+    "GarageMtls", "OverrideLODs", "CollisionShapeName", "CollisionShape",
+    "ShapeDefName", "CollisionMaterial", "CarHeight", "CarWidth", "CarLength",
+    "Mass", "WheelBase", "FrontAxisWidth", "BackAxisWidth", "MaxSpeedKmH",
+    "EngineMaxRPM", "EngineMaxTorque", "Drivetrain", "GearBoxTemplate",
+    "FrictionMultiplier", "DestructionSpeed", "BreakSound", "Shader", "Passes",
+    "DrawLayer", "Position", "Rotation", "Scale", "Camera", "Track", "Path",
+    "Texture", "TextureName", "MaterialName",
+}
+
+
+def _safe_value(value: Any, depth: int = 0) -> Any:
+    if depth > 4:
+        return "<depth-limit>"
+    if value is None or isinstance(value, (bool, int, float)):
+        return value
+    if isinstance(value, str):
+        return value[:240]
+    if isinstance(value, bytes):
+        return {"bytes_hex": value[:32].hex(), "size_bytes": len(value)}
+    if isinstance(value, (list, tuple)):
+        return [_safe_value(item, depth + 1) for item in value[:32]]
+    if isinstance(value, dict):
+        return {
+            str(key): _safe_value(item, depth + 1)
+            for key, item in list(value.items())[:32]
+        }
+    return str(value)[:240]
+
+
 def _entity_index(entities: list[dict[str, Any]]) -> list[dict[str, Any]]:
     indexed = []
     for item in entities:
@@ -47,11 +81,24 @@ def _entity_index(entities: list[dict[str, Any]]) -> list[dict[str, Any]]:
             for prop in properties
             if isinstance(prop, dict) and prop.get("name") is not None
         ] if isinstance(properties, list) else []
+        property_values = {}
+        if isinstance(properties, list):
+            for prop in properties:
+                if (
+                    isinstance(prop, dict)
+                    and prop.get("name") in _REFERENCE_PROPERTIES
+                    and "value" in prop
+                ):
+                    property_values[str(prop["name"])] = {
+                        "type": prop.get("type_name"),
+                        "value": _safe_value(prop.get("value")),
+                    }
         indexed.append({
             "class": item.get("class"),
             "name": item.get("name"),
             "opaque": bool(item.get("opaque")),
             "property_names": property_names[:80],
+            "property_values": property_values,
         })
     return indexed
 
