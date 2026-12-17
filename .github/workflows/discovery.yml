@@ -46,7 +46,8 @@ jobs:
           args=(--limit 250000)
           if [ -n "$RECKON_QUERY" ]; then
             args+=(--query "$RECKON_QUERY")
-          elif [ -n "$RECKON_ACQUIRE_PACKAGE" ]; then
+          fi
+          if [ -n "$RECKON_ACQUIRE_PACKAGE" ]; then
             args+=(--acquire-package "$RECKON_ACQUIRE_PACKAGE" --output ./artifacts)
           fi
           recon discover "${args[@]}" > discovery-results/catalogue.json
