@@ -7,6 +7,9 @@
 - Local APK fingerprinting and safe ZIP-container inspection (`recon inspect`).
 - Official F-Droid main-catalogue discovery using signed repository metadata.
 - Historical F-Droid archive discovery using independently verified signed metadata.
+- IzzyOnDroid discovery using its independently pinned repository signing key.
+- Public GitHub release discovery for APK/APKM/XAPK/APKS assets and repository search.
+- APKMirror public release-page discovery (metadata only; download stays on the site).
 - Exact-version APK acquisition from the official F-Droid HTTPS host.
 - Pinned F-Droid index signer verification and APK SHA-256 verification before accepting a download.
 - Scheduled GitHub Actions discovery every six hours; the workflow acquires the latest version of one configured package and retains outputs as artifacts for 14 days.
@@ -26,9 +29,13 @@ recon --help
 ```bash
 recon discover --limit 5000
 recon discover --query firefox --limit 100
+recon sources
+recon search-github "asphalt nitro android"
+recon discover-github owner repository
+recon discover-archive "Asphalt Nitro"
 ```
 
-Discovery includes both the current F-Droid repository and its historical archive.
+Discovery includes the current and historical F-Droid catalogues plus IzzyOnDroid, each verified against its own pinned repository signing key.
 
 ## Acquire an exact version
 
