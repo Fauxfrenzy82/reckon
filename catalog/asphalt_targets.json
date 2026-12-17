@@ -181,7 +181,10 @@
         "apksigner_verification_passed": true,
         "github_actions_run_id": 50010784608,
         "github_actions_artifact_id": 17094214706,
-        "durable_release_status": "pending"
+        "durable_release_status": "published",
+        "release_tag": "baseline-asphalt-nitro-1.8.0a",
+        "release_url": "https://github.com/Fauxfrenzy82/reckon/releases/tag/baseline-asphalt-nitro-1.8.0a",
+        "apk_asset_url": "https://github.com/Fauxfrenzy82/reckon/releases/download/baseline-asphalt-nitro-1.8.0a/asphalt-nitro-1.8.0a-18001.apk"
       }
     }
   ]
