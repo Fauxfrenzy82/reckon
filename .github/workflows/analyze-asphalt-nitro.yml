@@ -14,6 +14,8 @@ on:
       - "src/reckon/cli.py"
       - "tests/test_static_analysis.py"
       - "tests/test_pig_inspector.py"
+      - "tests/test_texture_inspector.py"
+      - "pyproject.toml"
       - ".github/workflows/analyze-asphalt-nitro.yml"
 
 permissions:
@@ -43,7 +45,7 @@ jobs:
           distribution: temurin
           java-version: "21"
       - name: Install Reckon
-        run: python -m pip install -e ".[dev]"
+        run: python -m pip install -e ".[dev,textures]"
       - name: Download immutable verified baseline
         shell: bash
         run: |
@@ -506,7 +508,10 @@ jobs:
               "- dex-class-existence.json, java-bridge-call-map.json: installer/DRM presence and Java-to-native call map.",
               "- data01-inspection/: embedded game-data and collision-shape inventory.",
               "- clara-inspection/: Clara v12 BCLARA/BLIBCLARA parsing and round-trip evidence.",
-              "- pig-inspection/: PIG model hierarchy, LOD, mesh, material and texture inventory.\n    "- pig-geometry/: decoded vertex/UV/normal streams and validated index buffers.",
+              "- pig-inspection/: PIG model hierarchy, LOD, mesh, material and texture inventory.",
+              "- pig-geometry/: decoded vertex/UV/normal streams and validated index buffers.",
+              "- pig-export/: glTF 2.0 models, binary geometry, LOD scenes and converted PVR textures.",
+              "- texture-inventory.json: PVR formats, PNG conversions, alpha companions and unsupported members.",
               "- native-analysis/: ELF headers, dynamic symbols and filtered native string indicators.",
               "- audio-format-inventory.json: FFprobe results for every embedded .mpc and .ogg file.",
               "- decompiled-code-inventory.json: Gameloft class/method inventory and decompiler error summary.",
