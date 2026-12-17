@@ -10,6 +10,9 @@ import typer
 
 from .acquisition import acquire as acquire_apk
 from .discovery.fdroid import discover as discover_fdroid
+from .discovery.github import discover_repository as discover_github_repository, search_repositories
+from .discovery.apkmirror import discover as discover_apkmirror
+from .discovery.registry import list_sources
 from .inspector import InspectionError, inspect_apk
 from .models import Provenance
 
@@ -58,7 +61,7 @@ def acquire(
 ) -> None:
     """Download one exact F-Droid version and verify its signed-index SHA-256."""
     try:
-        candidates = discover_fdroid(query=package_id, limit=5000)
+        candidates = discover_fdroid(query=package_id, limit=250000)
         match = next(
             (
                 item for item in candidates
@@ -93,6 +96,52 @@ def acquire_latest(
         raise typer.BadParameter(f"Latest-version acquisition failed: {exc}") from exc
     typer.echo(json.dumps(result, indent=2))
 
+
+
+@app.command()
+def sources() -> None:
+    """List registered discovery sources, trust tiers and supported automation."""
+    typer.echo(json.dumps(list_sources(), indent=2))
+
+
+@app.command("discover-github")
+def discover_github(
+    owner: str = typer.Argument(..., help="GitHub developer or organization."),
+    repository: str = typer.Argument(..., help="GitHub repository name."),
+    limit: int = typer.Option(100, min=1, max=100, help="Maximum releases to inspect."),
+) -> None:
+    """Discover APK/APKM/XAPK/APKS assets attached to public GitHub releases."""
+    try:
+        results = discover_github_repository(owner, repository, limit)
+    except Exception as exc:
+        raise typer.BadParameter(f"GitHub release discovery failed: {exc}") from exc
+    typer.echo(json.dumps([item.as_dict() for item in results], indent=2))
+
+
+@app.command("search-github")
+def search_github(
+    query: str = typer.Argument(..., help="Application, engine or developer search terms."),
+    limit: int = typer.Option(20, min=1, max=100),
+) -> None:
+    """Find candidate Android source repositories on GitHub; results need validation."""
+    try:
+        results = search_repositories(query, limit)
+    except Exception as exc:
+        raise typer.BadParameter(f"GitHub repository search failed: {exc}") from exc
+    typer.echo(json.dumps(results, indent=2))
+
+
+@app.command("discover-archive")
+def discover_archive(
+    query: str = typer.Argument(..., help="Application name to search in APKMirror's public catalogue."),
+    limit: int = typer.Option(30, min=1, max=100),
+) -> None:
+    """Discover public APKMirror release pages without bypassing download protections."""
+    try:
+        results = discover_apkmirror(query, limit)
+    except Exception as exc:
+        raise typer.BadParameter(f"APKMirror page discovery failed: {exc}") from exc
+    typer.echo(json.dumps([item.as_dict() for item in results], indent=2))
 
 @app.command()
 def inspect(
