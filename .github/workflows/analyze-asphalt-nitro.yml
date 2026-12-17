@@ -217,9 +217,11 @@ jobs:
           APK="artifacts/asphalt-nitro-1.8.0a/asphalt-nitro-1.8.0a-18001.apk"
           ANALYZER="$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer"
           python - <<'PY'
-          import json, pathlib, subprocess
+          import json, os, pathlib, subprocess
           apk = "artifacts/asphalt-nitro-1.8.0a/asphalt-nitro-1.8.0a-18001.apk"
-          analyzer = "$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer"
+          analyzer = os.path.join(
+              os.environ["ANDROID_HOME"], "cmdline-tools", "latest", "bin", "apkanalyzer"
+          )
           classes = [
               "com.gameloft.android.ANMP.GloftAGHM.MainActivity",
               "com.gameloft.android.ANMP.GloftAGHM.FrameworkApplication",
