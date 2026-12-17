@@ -27,7 +27,9 @@ def _run(command: Sequence[str], *, timeout: int = 120) -> str:
             list(command), check=True, capture_output=True, text=True, timeout=timeout
         )
     except FileNotFoundError as exc:
-        raise DeviceAcquisitionError("ADB executable not found; install Android platform-tools.") from exc
+        raise DeviceAcquisitionError(
+            "ADB executable not found; install Android platform-tools."
+        ) from exc
     except subprocess.CalledProcessError as exc:
         detail = (exc.stderr or exc.stdout or str(exc)).strip()
         raise DeviceAcquisitionError(f"ADB command failed: {detail}") from exc
@@ -101,7 +103,12 @@ def acquire_installed_package(
 
     obb_remote = f"/sdcard/Android/obb/{package_id}"
     obb_dir = root / "obb"
-    try:\n        obb_result = _run([*base_cmd, "shell", "ls", "-1", obb_remote])\n    except DeviceAcquisitionError:\n        obb_result = ""
+    try:
+        obb_result = _run(
+            [*base_cmd, "shell", "ls", "-1", obb_remote]
+        )
+    except DeviceAcquisitionError:
+        obb_result = ""
     obb_files: list[dict[str, object]] = []
     if obb_result and "No such file" not in obb_result and "Permission denied" not in obb_result:
         obb_dir.mkdir(parents=True, exist_ok=True)
