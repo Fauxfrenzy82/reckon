@@ -38,6 +38,24 @@ def _walk_folder(
             names[f"{kind}s"].append(str(record["name"]))
 
 
+def _entity_index(entities: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    indexed = []
+    for item in entities:
+        properties = item.get("properties", [])
+        property_names = [
+            str(prop.get("name"))
+            for prop in properties
+            if isinstance(prop, dict) and prop.get("name") is not None
+        ] if isinstance(properties, list) else []
+        indexed.append({
+            "class": item.get("class"),
+            "name": item.get("name"),
+            "opaque": bool(item.get("opaque")),
+            "property_names": property_names[:80],
+        })
+    return indexed
+
+
 def _summarize_clara_document(
     document: dict[str, Any],
 ) -> dict[str, Any]:
@@ -55,20 +73,7 @@ def _summarize_clara_document(
     _walk_folder(root, counts, entities, names)
     class_counts = Counter(str(item.get("class", "<unknown>")) for item in entities)
     opaque_count = sum(bool(item.get("opaque")) for item in entities)
-    samples = []
-    for item in entities[:100]:
-        properties = item.get("properties", [])
-        property_names = [
-            str(prop.get("name"))
-            for prop in properties
-            if isinstance(prop, dict) and prop.get("name") is not None
-        ] if isinstance(properties, list) else []
-        samples.append({
-            "class": item.get("class"),
-            "name": item.get("name"),
-            "opaque": bool(item.get("opaque")),
-            "property_names": property_names[:80],
-        })
+    entity_index = _entity_index(entities)
     return {
         "library_name": document.get("library_name"),
         "root_folder": root.get("name"),
@@ -78,7 +83,8 @@ def _summarize_clara_document(
         "opaque_entity_count": opaque_count,
         "entity_class_counts": dict(sorted(class_counts.items())),
         "record_names": {key: values[:500] for key, values in names.items()},
-        "entity_samples": samples,
+        "entity_samples": entity_index[:100],
+        "entity_index": entity_index,
     }
 
 
@@ -125,9 +131,17 @@ def inspect_clara_archive(archive_path: Path) -> dict[str, Any]:
                 "parameter_count": len(schema.params),
                 "class_count": len(schema.classes),
                 "class_names": [item.name for item in schema.classes],
+                "schema_definition": clara_common.schema_json(schema),
                 "library_count": len(libraries),
                 "library_names": [item.get("name") for item in libraries],
                 "entity_count": len(manifest.get("entities", [])),
+                "library_entity_class_counts": dict(sorted(
+                    Counter(
+                        str(item.get("class", "<unknown>"))
+                        for item in manifest.get("entities", [])
+                    ).items()
+                )),
+                "library_entity_index": _entity_index(manifest.get("entities", [])),
                 "byte_identical_roundtrip": rebuilt == blib_data,
             })
         except Exception as exc:
