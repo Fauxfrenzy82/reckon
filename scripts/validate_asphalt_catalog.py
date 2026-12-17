@@ -32,8 +32,14 @@ def main() -> int:
             raise SystemExit(f"Invalid signature_status for {target.get('id')}")
         if target.get("signature_status") == "verified":
             evidence = target.get("verification_evidence")
-            if not isinstance(evidence, dict) or not evidence.get("sha256") or not evidence.get("certificate_sha256"):
-                raise SystemExit(f"{target.get('id')} claims verified without hash and certificate evidence")
+            if (
+                not isinstance(evidence, dict)
+                or not evidence.get("sha256")
+                or not evidence.get("certificate_sha256")
+            ):
+                raise SystemExit(
+                    f"{target.get('id')} claims verified without hash and certificate evidence"
+                )
         if not isinstance(target.get("binary_candidates"), list):
             raise SystemExit(f"binary_candidates must be an array for {target.get('id')}")
         for candidate in target["binary_candidates"]:
