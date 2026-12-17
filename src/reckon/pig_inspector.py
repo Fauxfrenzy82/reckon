@@ -99,7 +99,7 @@ class _Reader:
         return value
 
 
-def inspect_pig(data: bytes, source_name: str = "<memory>") -> dict[str, Any]:
+def inspect_pig(\n    data: bytes, source_name: str = "<memory>", *, include_geometry: bool = False,\n) -> dict[str, Any]:
     """Inspect PIG hierarchy and mesh metadata without decoding geometry."""
     reader = _Reader(data, source_name)
     reader.marker("file")
@@ -314,7 +314,7 @@ def inspect_pig(data: bytes, source_name: str = "<memory>") -> dict[str, Any]:
     }
 
 
-def inspect_pig_archive(archive_path: Path) -> dict[str, Any]:
+def inspect_pig_archive(\n    archive_path: Path, *, include_geometry: bool = False,\n) -> dict[str, Any]:
     """Inspect all .pig model members in an embedded game-data ZIP."""
     if not archive_path.is_file():
         raise PigFormatError(f"game-data archive does not exist: {archive_path}")
@@ -327,7 +327,7 @@ def inspect_pig_archive(archive_path: Path) -> dict[str, Any]:
         for name in names:
             data = archive.read(name)
             try:
-                results.append(inspect_pig(data, name))
+                results.append(inspect_pig(data, name, include_geometry=include_geometry))
             except PigFormatError as exc:
                 results.append({
                     "source": name,
