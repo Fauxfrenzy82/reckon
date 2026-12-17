@@ -9,6 +9,7 @@ on:
       - "src/reckon/game_data_inspector.py"
       - "src/reckon/clara_inspector.py"
       - "src/reckon/pig_inspector.py"
+      - "src/reckon/cli.py"
       - "src/reckon/vendor/clara/**"
       - "src/reckon/cli.py"
       - "tests/test_static_analysis.py"
@@ -99,6 +100,11 @@ jobs:
         run: |
           recon inspect-pig-archive reports/asphalt-nitro-1.8.0a/extracted/assets/data01.zip \
             --output reports/asphalt-nitro-1.8.0a/pig-inspection
+
+      - name: Decode PIG vertex and index buffers
+        run: |
+          recon decode-pig-geometry reports/asphalt-nitro-1.8.0a/extracted/assets/data01.zip \
+            --output reports/asphalt-nitro-1.8.0a/pig-geometry
       - name: Probe embedded Musepack and Ogg audio
         shell: bash
         run: |
@@ -494,7 +500,7 @@ jobs:
               "- dex-class-existence.json, java-bridge-call-map.json: installer/DRM presence and Java-to-native call map.",
               "- data01-inspection/: embedded game-data and collision-shape inventory.",
               "- clara-inspection/: Clara v12 BCLARA/BLIBCLARA parsing and round-trip evidence.",
-              "- pig-inspection/: PIG model hierarchy, LOD, mesh, material and texture inventory.",
+              "- pig-inspection/: PIG model hierarchy, LOD, mesh, material and texture inventory.\n    "- pig-geometry/: decoded vertex/UV/normal streams and validated index buffers.",
               "- native-analysis/: ELF headers, dynamic symbols and filtered native string indicators.",
               "- audio-format-inventory.json: FFprobe results for every embedded .mpc and .ogg file.",
               "- decompiled-code-inventory.json: Gameloft class/method inventory and decompiler error summary.",
