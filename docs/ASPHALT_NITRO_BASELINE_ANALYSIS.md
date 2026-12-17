@@ -117,6 +117,19 @@ The 65 vehicle/world .shapedef files are valid XML and contain 149 collision pri
 
 The .pig files use a record hierarchy with marker 100, UTF-8 length-prefixed names, a node transform table, object/LOD/mesh records, FVF attribute flags, material/texture references and either raw or LZ4-compressed geometry buffers. This layout is independently cross-checked against the public [PIG2FBX PIGmodel.cs reference](https://github.com/RaduMC/PIG2FBX/blob/master/PIG2FBX/PIGmodel.cs). That repository has no explicit license file, so no source code was copied; Reckon's bounded Python metadata reader is an independent implementation. It inventories hierarchy and buffer sizes but deliberately does not yet decode vertex payloads.
 
+### PIG model inventory
+
+The independent PIG reader successfully parsed all 379 `.pig` files in the archive:
+- 3,751 scene nodes, 1,237 objects and 2,713 meshes.
+- 793,911 vertices and 2,600,418 indices described by the mesh metadata.
+- 287 unique material names and 167 texture references.
+- All 2,713 geometry buffers are stored raw in this build; no compressed mesh buffers were encountered.
+- Zero parse failures.
+
+The heaviest model assets include the Finland, Nevada, China, Brazil and Italy road meshes; the vehicle models expose per-mesh material and texture references. Most files end with a four-byte zero footer. `camera_mainmenu.pig` is an outlier with a 115-byte trailing block containing the strings Camera_MainMenu and Camera_MainMenu-camera; this is retained as unclassified auxiliary camera metadata rather than discarded.
+
+The current PIG reader inventories the full hierarchy and buffer metadata but does not yet decode vertex attributes into a renderable mesh. The next implementation stage is to decode position, normal, color and UV streams and export a standard interchange format.
+
 ### Audio format verification
 
 All 60 embedded audio files were successfully parsed with FFprobe:
