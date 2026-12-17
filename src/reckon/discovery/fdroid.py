@@ -7,8 +7,6 @@ from pathlib import Path
 from urllib.parse import urljoin, urlparse
 
 import requests
-from fdroidserver import common as fdroid_common
-from fdroidserver import index as fdroid_index
 
 REPOSITORIES = {
     "fdroid-official": {
@@ -73,6 +71,13 @@ def _download_index(session: requests.Session, repo_url: str) -> Path:
 
 def _read_verified_index(archive: Path, expected_fingerprint: str) -> dict:
     try:
+        try:
+            from fdroidserver import common as fdroid_common
+            from fdroidserver import index as fdroid_index
+        except ImportError as exc:
+            raise RuntimeError(
+                "F-Droid discovery requires the optional dependency; install reckon-apk-lab[discovery]"
+            ) from exc
         fdroid_common.read_config()
         if not fdroid_common.set_command_in_config("jarsigner"):
             raise RuntimeError("Java jarsigner is required to verify the F-Droid index")
