@@ -5,7 +5,6 @@ from __future__ import annotations
 import binascii
 import hashlib
 import json
-import shutil
 import struct
 import zipfile
 import zlib
