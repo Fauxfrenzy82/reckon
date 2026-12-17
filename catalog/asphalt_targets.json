@@ -258,15 +258,29 @@
         "unreal_markers_found": false,
         "ghidra_native_analysis": {
           "status": "completed",
-          "workflow_run_id": 50014455000,
-          "artifact_id": 17097691768,
+          "workflow_run_id": 50016422822,
+          "artifact_id": 17098801238,
           "ghidra_version": "12.2",
           "architecture": "AArch64",
           "functions_discovered": 32014,
-          "selected_functions_decompiled": 63,
-          "decompiled_successfully": 63,
+          "selected_functions_decompiled": 21,
+          "decompiled_successfully": 21,
           "jni_named_dynamic_symbols": 153,
-          "unresolved_external_symbols": 424
+          "direct_call_graph_functions": 11,
+          "unresolved_external_symbols": 424,
+          "next_internal_targets": [
+            "FUN_0058f954",
+            "FUN_00597b2c",
+            "FUN_00591f84",
+            "FUN_00289d18",
+            "FUN_0060f2c0",
+            "FUN_005878ac",
+            "FUN_0060eed0",
+            "FUN_0060f450",
+            "FUN_00285800",
+            "FUN_00285a10",
+            "FUN_0060f5fc"
+          ]
         },
         "jadx_decompilation": "in_progress",
         "shape_definitions": {
