@@ -23,6 +23,7 @@ from .discovery.remote_sources import (
 from .models import Provenance
 from .am5_acquisition import acquire_asphalt_nitro_am5
 from .static_analysis import StaticAnalysisError, write_report
+from .game_data_inspector import GameDataInspectionError, inspect_game_data
 
 app = typer.Typer(no_args_is_help=True, help="Reckon Android research lab.")
 
@@ -319,6 +320,26 @@ def acquire_device_command(
     except (DeviceAcquisitionError, OSError, ValueError) as exc:
         raise typer.BadParameter(str(exc)) from exc
     typer.echo(json.dumps(report, indent=2))
+
+
+@app.command("inspect-game-data")
+def inspect_game_data_command(
+    archive: Path = typer.Argument(
+        ..., exists=True, readable=True, help="Embedded game-data ZIP archive."
+    ),
+    output: Path = typer.Option(
+        Path("./case"), "--output", "-o", help="Directory for the game-data report."
+    ),
+) -> None:
+    """Inventory game assets, tracks, vehicle models and device graphics profiles."""
+    try:
+        report = inspect_game_data(archive)
+    except (GameDataInspectionError, OSError, ValueError) as exc:
+        raise typer.BadParameter(str(exc)) from exc
+    output.mkdir(parents=True, exist_ok=True)
+    target = output / f"{archive.name}.game-data.json"
+    target.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+    typer.echo(json.dumps({"report": str(target), "inventory": report}, indent=2))
 
 
 @app.command("analyze-apk")
