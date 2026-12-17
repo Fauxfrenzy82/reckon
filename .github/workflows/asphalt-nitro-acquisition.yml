@@ -2,11 +2,6 @@ name: Acquire Asphalt Nitro 1.8.0a baseline
 
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths:
-      - "src/reckon/am5_acquisition.py"
-      - "src/reckon/cli.py"
 
 permissions:
   contents: write
