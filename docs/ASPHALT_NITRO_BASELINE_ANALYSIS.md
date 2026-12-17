@@ -82,15 +82,15 @@ Representative members were inspected directly from the nested ZIP without extra
 
 | Format | Observed prefix | First interpretation |
 |---|---|---|
-| .bclara | AA 1A 0C 00 | Common structured scene/level container header |
-| .blibclara | AA 1A 0C 00 | Same apparent container family as .bclara |
-| .bgin | AA 1A 0C 00 | Same apparent container family, likely GUI serialization |
+| .bclara | AA 1A 0C 00 | Gameloft Clara binary scene/level container |
+| .blibclara | AA 1A 0C 00 | Gameloft Clara binary library container |
+| .bgin | AA 1A 0C 00 | Unknown GUI binary sharing the Clara prefix; relationship unverified |
 | .sbsbin | B1 53 53 42 | Adobe Substance SBSBIN linked material package; the runtime identifies it with SubstanceLoader |
 | .pig | 64 00 00 00 | 32-bit little-endian value 100; likely a version/type field, not proven magic |
 | .coll | 64 00 00 00 | Same initial 32-bit value in sampled collision files |
 | .anim | 1E 00 00 00 | 32-bit little-endian value 30 in sampled animation files |
 | .mpc | 4D 50 43 4B 53 48 | Musepack SV8 audio stream; MPCKSH is its recognized signature |
-| .shapedef | 3C 64 65 66 3E | Plain-text XML-like definition beginning with <def> |
+| .shapedef | 3C 64 65 66 3E | Parsed XML collision-shape definition beginning with <def> |
 | .ogg | 4F 67 67 53 | Standard Ogg container marker |
 
 The first concrete decoder targets are the shared AA 1A 0C 00 Clara container family, .pig model records, .coll collision geometry and .anim animation data. .sbsbin can be treated as an Adobe Substance linked binary, and .mpc as standard Musepack SV8 audio rather than invented game-specific formats. The current inspector records sample prefixes and full member SHA-256 hashes so format changes can be compared across releases.
