@@ -7,8 +7,6 @@ on:
     paths:
       - "src/reckon/am5_acquisition.py"
       - "src/reckon/cli.py"
-      - "catalog/asphalt_targets.json"
-      - ".github/workflows/asphalt-nitro-acquisition.yml"
 
 permissions:
   contents: write
