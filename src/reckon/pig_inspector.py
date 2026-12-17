@@ -352,6 +352,20 @@ def inspect_pig(
                         except Exception as exc:
                             raise PigFormatError(f"invalid LZ4 geometry: {exc}") from exc
                     else:
+                        compressed_payload = reader.read(compressed_size) if include_geometry else None
+                    geometry_buffer = None
+                    if include_geometry:
+                        try:
+                            import lz4.block
+                        except ImportError as exc:
+                            raise PigFormatError("LZ4 geometry requires optional dependency lz4") from exc
+                        try:
+                            geometry_buffer = lz4.block.decompress(
+                                compressed_payload, uncompressed_size=uncompressed_size
+                            )
+                        except Exception as exc:
+                            raise PigFormatError(f"invalid LZ4 geometry: {exc}") from exc
+                    else:
                         reader.skip(compressed_size)
                     geometry = {
                         "storage": "lz4",
@@ -507,3 +521,55 @@ def inspect_pig_archive(
         }),
         "models": results,
     }
+
+
+
+def inspect_pig_geometry_archive(archive_path: Path) -> dict[str, Any]:
+    """Decode and validate every mesh stream in an embedded PIG archive."""
+    report = inspect_pig_archive(archive_path, include_geometry=True)
+    encoding_counts: dict[str, int] = {}
+    opaque_stream_counts: dict[str, int] = {}
+    alignment_gaps: dict[str, int] = {}
+    decoded_meshes = 0
+    invalid_meshes = 0
+    for model in report["models"]:
+        if model.get("status") != "parsed":
+            continue
+        for obj in model["objects"]:
+            for lod in obj["lods"]:
+                for mesh in lod["meshes"]:
+                    decoded = mesh.pop("decoded_geometry", None)
+                    if decoded is None:
+                        invalid_meshes += 1
+                        mesh["geometry_decode"] = {"status": "missing"}
+                        continue
+                    decoded_meshes += 1
+                    for name, encoding in decoded["encoding"].items():
+                        key = f"{name}:{encoding}"
+                        encoding_counts[key] = encoding_counts.get(key, 0) + 1
+                    for name, stride in decoded["opaque_streams"].items():
+                        key = f"{name}:{stride}bytes_per_vertex"
+                        opaque_stream_counts[key] = opaque_stream_counts.get(key, 0) + 1
+                    gap = str(decoded["alignment_gap_bytes"])
+                    alignment_gaps[gap] = alignment_gaps.get(gap, 0) + 1
+                    mesh["geometry_decode"] = {
+                        "status": "decoded",
+                        "encoding": decoded["encoding"],
+                        "opaque_streams": decoded["opaque_streams"],
+                        "position_min": decoded.get("POSITION_MIN"),
+                        "position_max": decoded.get("POSITION_MAX"),
+                        "vertex_stream_bytes": decoded["vertex_stream_bytes"],
+                        "index_offset": decoded["index_offset"],
+                        "alignment_gap_bytes": decoded["alignment_gap_bytes"],
+                        "indices_validated": True,
+                    }
+    report["geometry_decode"] = {
+        "status": "complete" if not report["parse_failure_count"] and not invalid_meshes else "partial",
+        "decoded_meshes": decoded_meshes,
+        "invalid_meshes": invalid_meshes,
+        "encoding_counts": dict(sorted(encoding_counts.items())),
+        "opaque_stream_counts": dict(sorted(opaque_stream_counts.items())),
+        "alignment_gap_counts": dict(sorted(alignment_gaps.items(), key=lambda item: int(item[0]))),
+        "index_validation": "all decoded indices are within their mesh vertex ranges",
+    }
+    return report
