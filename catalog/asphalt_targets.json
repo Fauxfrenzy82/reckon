@@ -280,7 +280,16 @@
             "cylinder": 3
           }
         },
-        "format_fingerprints_verified": true
+        "format_fingerprints_verified": true,
+        "jadx": {
+          "status": "completed_best_effort",
+          "version": "1.5.7",
+          "workflow_run_id": 50015351071,
+          "artifact_id": 17098325227,
+          "java_source_files": 25572,
+          "error_lines": 1895,
+          "source_files_in_artifact": false
+        }
       }
     }
   ]
