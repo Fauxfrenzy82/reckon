@@ -142,6 +142,36 @@ jobs:
                   item.set(key + "value", "[REDACTED_CLIENT_CONFIGURATION]")
                   redacted += 1
           tree.write(path, encoding="unicode", xml_declaration=True)
+          root = tree.getroot()
+          app = root.find("application")
+          summary = {
+              "package_id": root.get("package"),
+              "version_name": root.get(key + "versionName"),
+              "version_code": root.get(key + "versionCode"),
+              "min_sdk": root.find("uses-sdk").get(key + "minSdkVersion"),
+              "target_sdk": root.find("uses-sdk").get(key + "targetSdkVersion"),
+              "application_class": app.get(key + "name") if app is not None else None,
+              "debuggable": app.get(key + "debuggable") if app is not None else None,
+              "permissions": sorted({
+                  node.get(key + "name") for node in root.findall("uses-permission")
+                  if node.get(key + "name")
+              }),
+              "components": {},
+              "redacted_client_values": redacted,
+          }
+          if app is not None:
+              for tag in ("activity", "service", "receiver", "provider"):
+                  nodes = app.findall(tag)
+                  summary["components"][tag] = {
+                      "total": len(nodes),
+                      "exported": [
+                          node.get(key + "name") for node in nodes
+                          if node.get(key + "exported") == "true"
+                      ],
+                  }
+          Path("reports/asphalt-nitro-1.8.0a/manifest-summary.json").write_text(
+              __import__("json").dumps(summary, indent=2)
+          )
           print(f"Redacted {redacted} embedded SDK/client configuration values.")
           PY
       - name: Preserve first-pass structural evidence
