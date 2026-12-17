@@ -14,10 +14,10 @@
 
 ## Install
 
-Python 3.11+ is required. The F-Droid-maintained `fdroidserver` library verifies repository index signatures.
+Python 3.11+ is required. The optional `discovery` extra installs F-Droid-maintained `fdroidserver` to verify repository index signatures. The API service does not install this heavy discovery-only dependency.
 
 ```bash
-python -m pip install -e ".[dev]"
+python -m pip install -e ".[dev,discovery]"
 recon --help
 ```
 
