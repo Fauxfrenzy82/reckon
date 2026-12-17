@@ -133,7 +133,9 @@ def search_github(
 
 @app.command("discover-archive")
 def discover_archive(
-    query: str = typer.Argument(..., help="Application name to search in APKMirror's public catalogue."),
+    query: str = typer.Argument(
+        ..., help="Application name to search in APKMirror's public catalogue."
+    ),
     limit: int = typer.Option(30, min=1, max=100),
 ) -> None:
     """Discover public APKMirror release pages without bypassing download protections."""
