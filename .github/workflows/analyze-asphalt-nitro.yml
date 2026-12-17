@@ -87,7 +87,7 @@ jobs:
             NAME="$(basename "$LIB")"
             readelf -h -d "$LIB" > "reports/asphalt-nitro-1.8.0a/native-analysis/$NAME.elf.txt"
             nm -D --defined-only "$LIB" > "reports/asphalt-nitro-1.8.0a/native-analysis/$NAME.symbols.txt" 2>&1 || true
-            strings -a "$LIB" | grep -Eai 'https?://|gameloft|asphalt|quickjs|\\.obb|\\.pak|\\.zip|asset|patch|update|server|endpoint' \
+            strings -a "$LIB" | grep -Eai 'https?://|gameloft|asphalt|quickjs|\.obb|\.pak|\.zip|asset|patch|update|server|endpoint' \
               | head -n 200 > "reports/asphalt-nitro-1.8.0a/native-analysis/$NAME.indicators.txt" || true
           done
           python - <<'PY'
@@ -97,7 +97,7 @@ jobs:
           hosts = set()
           for file in root.glob("*.indicators.txt"):
               for line in file.read_text(errors="replace").splitlines():
-                  for url in re.findall(r"https?://[^\\s\\"'<>]+", line, re.I):
+                  for url in re.findall(r"https?://[^\s\"'<>]+", line, re.I):
                       parsed = urlsplit(url)
                       if parsed.hostname:
                           hosts.add(parsed.hostname.lower())
