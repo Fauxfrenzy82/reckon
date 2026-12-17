@@ -185,6 +185,56 @@
         "release_tag": "baseline-asphalt-nitro-1.8.0a",
         "release_url": "https://github.com/Fauxfrenzy82/reckon/releases/tag/baseline-asphalt-nitro-1.8.0a",
         "apk_asset_url": "https://github.com/Fauxfrenzy82/reckon/releases/download/baseline-asphalt-nitro-1.8.0a/asphalt-nitro-1.8.0a-18001.apk"
+      },
+      "static_analysis_evidence": {
+        "status": "first_pass_complete",
+        "workflow_run_id": 50014586867,
+        "artifact_id": 17097500991,
+        "apk_entry_count": 2436,
+        "apk_expanded_bytes": 126896589,
+        "dex_files": 6,
+        "native_libraries": 45,
+        "native_abis": [
+          "arm",
+          "arm64-v8a",
+          "armeabi-v7a",
+          "x86",
+          "x86_64"
+        ],
+        "core_engine_library": "lib/arm64-v8a/libasphaltnitro.so",
+        "embedded_game_data": {
+          "path": "assets/data01.zip",
+          "sha256": "6ead89a22ad1a6780d7691c661b5e6c307cfb479605570a519aee22acf1ba83f",
+          "size_bytes": 30851145,
+          "entries": 1457,
+          "expanded_bytes": 95322137,
+          "custom_asset_formats": [
+            ".bclara",
+            ".blibclara",
+            ".pig",
+            ".sbsbin",
+            ".bgin",
+            ".shapedef",
+            ".coll"
+          ]
+        },
+        "level_files": [
+          "alps",
+          "brazil",
+          "china",
+          "iceland",
+          "italy",
+          "menu",
+          "nevada"
+        ],
+        "vehicle_model_count": 55,
+        "cpu_profiles": 5,
+        "gpu_profiles": 15,
+        "device_specific_override_groups": 56,
+        "unity_markers_found": false,
+        "unreal_markers_found": false,
+        "ghidra_native_analysis": "in_progress",
+        "jadx_decompilation": "in_progress"
       }
     }
   ]
