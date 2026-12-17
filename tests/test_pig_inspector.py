@@ -6,7 +6,8 @@ import zipfile
 import pytest
 
 from reckon.pig_inspector import (
-    PigFormatError, decode_mesh_buffer, inspect_pig, inspect_pig_archive,
+    PigFormatError, decode_mesh_buffer, export_pig_archive, inspect_pig,
+    inspect_pig_archive,
 )
 
 
@@ -112,3 +113,51 @@ def test_decode_mesh_buffer_rejects_out_of_range_indices():
 
     with pytest.raises(PigFormatError, match="exceeds vertex count"):
         decode_mesh_buffer(geometry, 3, 3, 1)
+
+
+
+def _sample_pig_raw() -> bytes:
+    data = bytearray()
+    data += struct.pack("<ih", 100, 1)
+    data += struct.pack("<i", 100)
+    data += _string16("root")
+    data += struct.pack("<Bh", 0, -1)
+    data += struct.pack("<3f4f3ffh", 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 0, 0)
+    data += struct.pack("<Bh", 0, 1)
+    data += struct.pack("<ii", 100, 0)
+    data += struct.pack("<h", 1)
+    data += struct.pack("<Bi", 1, 100)
+    data += struct.pack("<h6fh", 0, -1, -1, -1, 1, 1, 1, 1)
+    data += struct.pack("<iii", 100, 0, 1)
+    data += struct.pack("<3f", 0, 0, 0)
+    data += struct.pack("<Hi", 3, 3)
+    data += _string16("body")
+    data += struct.pack("<h", 0)
+    geometry = (
+        struct.pack("<h", 0)
+        + struct.pack("<9f", 0, 0, 0, 1, 0, 0, 0, 1, 0)
+        + struct.pack("<3H", 0, 1, 2)
+    )
+    data += struct.pack("<Bi", 0, len(geometry))
+    data += geometry
+    data += b"\x00\x00\x00\x00"
+    return bytes(data)
+
+
+def test_export_pig_archive_writes_valid_multilod_gltf(tmp_path):
+    archive_path = tmp_path / "data01.zip"
+    with zipfile.ZipFile(archive_path, "w") as archive:
+        archive.writestr("models/car_test.pig", _sample_pig_raw())
+
+    output = tmp_path / "export"
+    report = export_pig_archive(archive_path, output)
+    gltf_path = output / "models" / "car_test.gltf"
+    gltf = __import__("json").loads(gltf_path.read_text())
+
+    assert report["exported_model_count"] == 1
+    assert report["exported_mesh_count"] == 1
+    assert gltf["asset"]["version"] == "2.0"
+    assert gltf["scenes"][0]["name"] == "LOD 1"
+    assert gltf["nodes"][0]["children"] == [1]
+    assert gltf["nodes"][1]["mesh"] == 0
+    assert (output / "models" / "car_test.bin").stat().st_size > 0
