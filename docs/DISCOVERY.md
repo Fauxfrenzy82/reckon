@@ -36,7 +36,9 @@ The connector searches public APKMirror release pages and returns candidate list
 
 ## Commands
 
-- `recon discover [--query TEXT] [--limit N]` lists package/version candidates from the signed main and archive catalogues.
+- `recon discover [--query TEXT] [--limit N]` lists package/version candidates from F-Droid main/archive and IzzyOnDroid.
+- `recon hunt QUERY` performs a bounded cross-source sweep across signed repositories, GitHub source repositories/releases, and APKMirror public listing pages, preserving failures per source.
+- `recon sources` lists registered source capabilities and trust policies.
 - `recon acquire PACKAGE_ID VERSION_CODE [--output DIR]` downloads one exact candidate and checks its digest.
 - `recon acquire-latest PACKAGE_ID [--output DIR]` selects the highest indexed version code for a package.
 - `recon inspect FILE.apk` remains available for local authorized test cases.
