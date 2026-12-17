@@ -29,6 +29,7 @@ def test_summarizes_game_data_assets_and_profiles_without_extraction(tmp_path):
         archive.writestr("models/car_orphan.pig", b"model")
         archive.writestr("models/road.pig", b"model")
         archive.writestr("textures/road.sbsbin", b"\xb1SSBtexture")
+        archive.writestr("audio/track.mpc", b"MPCKSHaudio")
         shape_xml = (
             b'<def><shape name="box" type="box" length="4.0" '
             b'width="2.0" /></def>'
@@ -51,6 +52,11 @@ def test_summarizes_game_data_assets_and_profiles_without_extraction(tmp_path):
     assert bclara_prefix.startswith("aa 1a 0c 00")
     sbsbin_prefix = report["format_fingerprints"][".sbsbin"]["samples"][0]["prefix_hex"]
     assert sbsbin_prefix.startswith("b1 53 53 42")
+    classifications = report["asset_format_classifications"]
+    assert classifications[".sbsbin"]["classification"] == "substance_sbsbin_linked_binary"
+    assert classifications[".mpc"]["classification"] == "musepack_sv8_audio"
+    assert classifications[".bclara"]["classification"] == "gameloft_clara_binary_scene"
+    assert ".sbsbin" not in report["engine_assessment"]["observed_custom_formats"]
     shapes = report["shape_definitions"]
     assert shapes["valid_xml_files"] == 2
     assert shapes["shape_type_counts"] == {"box": 2}
