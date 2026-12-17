@@ -54,15 +54,25 @@ public class ExportFunctionInventory extends GhidraScript {
                     } else {
                         status = "decompile_incomplete";
                     }
-                    try {
-                        Set<Function> targets = function.getCalledFunctions(monitor);
-                        TreeSet<String> names = new TreeSet<String>();
-                        for (Function targetFunction : targets) {
-                            names.add(targetFunction.getName());
+                    boolean traceCalls = name.matches(
+                        ".*(JNI_OnLoad|NativeInit|GL2JNILib_(init|step|setPaths|resize)|"
+                        + "GDRMPolicy_(processServer|nativeAllow)|GameInstaller_(initNative|nativeStart)|"
+                        + "NIAP_1(GetCRMUrl|GetCRMFeed|GetAccessToken|GetUserCredential)).*"
+                    );
+                    if (traceCalls) {
+                        try {
+                            Set<Function> targets = function.getCalledFunctions(monitor);
+                            TreeSet<String> names = new TreeSet<String>();
+                            for (Function targetFunction : targets) {
+                                if (names.size() >= 100) {
+                                    break;
+                                }
+                                names.add(targetFunction.getName());
+                            }
+                            callees = String.join(";", names);
+                        } catch (Exception callError) {
+                            callees = "call_graph_unresolved";
                         }
-                        callees = String.join(";", names);
-                    } catch (Exception callError) {
-                        callees = "call_graph_unresolved";
                     }
                 }
                 writer.printf(
