@@ -33,6 +33,7 @@ def test_summarizes_game_data_assets_and_profiles_without_extraction(tmp_path):
             b'width="2.0" /></def>'
         )
         archive.writestr("collisions/car.shapedef", shape_xml)
+        archive.writestr("collisions/test_final.shapedef", shape_xml)
         archive.writestr("gameprofiles/gameprofiles.json", json.dumps(profiles))
         archive.writestr("misc/GameOptions.json", json.dumps(options))
 
@@ -49,5 +50,9 @@ def test_summarizes_game_data_assets_and_profiles_without_extraction(tmp_path):
     sbsbin_prefix = report["format_fingerprints"][".sbsbin"]["samples"][0]["prefix_hex"]
     assert sbsbin_prefix.startswith("b1 53 53 42")
     shapes = report["shape_definitions"]
-    assert shapes["valid_xml_files"] == 1
-    assert shapes["shape_type_counts"] == {"box": 1}
+    assert shapes["valid_xml_files"] == 2
+    assert shapes["shape_type_counts"] == {"box": 2}
+    candidate = report["vehicle_collision_candidates"][0]
+    assert candidate["collision_candidate"] == "collisions/test_final.shapedef"
+    assert candidate["similarity"] == 1.0
+    assert candidate["verified_mapping"] is False
