@@ -11,10 +11,19 @@ from fdroidserver import common as fdroid_common
 from fdroidserver import index as fdroid_index
 
 REPOSITORIES = {
-    "fdroid-official": "https://f-droid.org/repo/",
-    "fdroid-archive": "https://f-droid.org/archive/",
+    "fdroid-official": {
+        "url": "https://f-droid.org/repo/",
+        "fingerprint": "43238d512c1e5eb2d6569f4a3afbf5523418b82e0a3ed1552770abb9a9c9ccab",
+    },
+    "fdroid-archive": {
+        "url": "https://f-droid.org/archive/",
+        "fingerprint": "43238d512c1e5eb2d6569f4a3afbf5523418b82e0a3ed1552770abb9a9c9ccab",
+    },
+    "izzyondroid": {
+        "url": "https://apt.izzysoft.de/fdroid/repo/",
+        "fingerprint": "3bf0d6abfeae2f401707b6d966be743bf0eee49c2561b9ba39073711f628937a",
+    },
 }
-FDROID_REPO_KEY_SHA256 = "43238d512c1e5eb2d6569f4a3afbf5523418b82e0a3ed1552770abb9a9c9ccab"
 MAX_INDEX_BYTES = 256 * 1024 * 1024
 
 
@@ -28,7 +37,7 @@ class PackageCandidate:
     apk_url: str
     sha256: str
     source_id: str = "fdroid-official"
-    source_url: str = REPOSITORIES["fdroid-official"]
+    source_url: str = REPOSITORIES["fdroid-official"]["url"]
     metadata_signature_verified: bool = True
 
     def as_dict(self) -> dict[str, object]:
@@ -62,14 +71,14 @@ def _download_index(session: requests.Session, repo_url: str) -> Path:
         response.close()
 
 
-def _read_verified_index(archive: Path) -> dict:
+def _read_verified_index(archive: Path, expected_fingerprint: str) -> dict:
     try:
         fdroid_common.read_config()
         if not fdroid_common.set_command_in_config("jarsigner"):
             raise RuntimeError("Java jarsigner is required to verify the F-Droid index")
         index_data, _public_key, signer_fingerprint = fdroid_index.get_index_from_jar(
             str(archive),
-            fingerprint=FDROID_REPO_KEY_SHA256,
+            fingerprint=expected_fingerprint,
             allow_deprecated=True,
         )
     finally:
@@ -79,7 +88,7 @@ def _read_verified_index(archive: Path) -> dict:
         char for char in str(signer_fingerprint).lower()
         if char in "0123456789abcdef"
     )
-    if normalized != FDROID_REPO_KEY_SHA256:
+    if normalized != expected_fingerprint:
         raise ValueError("F-Droid index signer fingerprint did not match the pinned key")
     return index_data
 
@@ -105,7 +114,7 @@ def _candidates_from_index(
                 continue
             apk_url = urljoin(repo_url, apk_name)
             parsed = urlparse(apk_url)
-            if parsed.scheme != "https" or parsed.hostname != "f-droid.org":
+            if parsed.scheme != "https" or parsed.hostname not in {"f-droid.org", "apt.izzysoft.de"}:
                 continue
             found.append(
                 PackageCandidate(
@@ -124,24 +133,27 @@ def _candidates_from_index(
 
 
 def discover(
-    query: str | None = None, limit: int = 200, include_archive: bool = True
+    query: str | None = None, limit: int = 200, include_archive: bool = True, include_izzy: bool = True
 ) -> list[PackageCandidate]:
-    """Discover versions from signed F-Droid main and optional historical archive indexes."""
+    """Discover versions from independently pinned F-Droid and IzzyOnDroid signed indexes."""
     if limit < 1 or limit > 250000:
         raise ValueError("limit must be between 1 and 250000")
     needle = (query or "").casefold()
     source_items = list(REPOSITORIES.items())
     if not include_archive:
-        source_items = source_items[:1]
+        source_items = [item for item in source_items if item[0] == "fdroid-official"]
+    if not include_izzy:
+        source_items = [item for item in source_items if item[0] != "izzyondroid"]
 
     all_candidates: list[PackageCandidate] = []
     with requests.Session() as session:
         session.headers.update(
             {"User-Agent": "Reckon/0.3 (+https://github.com/Fauxfrenzy82/reckon)"}
         )
-        for source_id, repo_url in source_items:
+        for source_id, source_config in source_items:
+            repo_url = source_config["url"]
             archive = _download_index(session, repo_url)
-            index_data = _read_verified_index(archive)
+            index_data = _read_verified_index(archive, source_config["fingerprint"])
             all_candidates.extend(
                 _candidates_from_index(index_data, source_id, repo_url, needle)
             )
