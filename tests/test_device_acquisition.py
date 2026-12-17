@@ -11,13 +11,13 @@ def test_acquires_installed_splits_and_obb(tmp_path, monkeypatch):
     pulled = []
 
     def fake_run(command, timeout=120):
-        if command[-2:] == ["get-state"]:
+        if command[-1] == "get-state":
             return "device"
-        if command[-3:] == ["shell", "pm", "path", "com.example.game"]:
+        if command[-4:] == ["shell", "pm", "path", "com.example.game"]:
             return "package:/data/app/game/base.apk\npackage:/data/app/game/split_config.arm64_v8a.apk"
-        if command[-3:] == ["shell", "dumpsys", "package", "com.example.game"]:
+        if command[-4:] == ["shell", "dumpsys", "package", "com.example.game"]:
             return "versionCode=42 minSdk=23\n versionName=1.2.3"
-        if command[-3:] == ["shell", "ls", "-1", "/sdcard/Android/obb/com.example.game"]:
+        if command[-4:] == ["shell", "ls", "-1", "/sdcard/Android/obb/com.example.game"]:
             return "main.42.com.example.game.obb"
         if command[1] == "pull":
             destination = command[-1]
