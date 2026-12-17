@@ -220,8 +220,6 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          APK="artifacts/asphalt-nitro-1.8.0a/asphalt-nitro-1.8.0a-18001.apk"
-          ANALYZER="$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer"
           python - <<'PY'
           import json, os, pathlib, subprocess
           apk = "artifacts/asphalt-nitro-1.8.0a/asphalt-nitro-1.8.0a-18001.apk"
@@ -260,8 +258,29 @@ jobs:
                       method = stripped
                       methods.append(stripped)
                       method_strings = []
-                  if ".const-string" in stripped:
-                      match = __import__("re").search(r',\s*"([^"]+)"          pathlib.Path(
+                  if ".const-string" in stripped and '"' in stripped:
+                      pieces = stripped.rsplit('"', 2)
+                      if len(pieces) >= 3:
+                          candidate = pieces[-2]
+                          if candidate.isidentifier():
+                              method_strings.append(candidate)
+                  if "invoke-" in stripped and "->" in stripped:
+                      target = stripped.rsplit(",", 1)[-1].strip()
+                      if any(term in target for term in needles):
+                          refs.append({"method": method, "target": target})
+                      if "System;->loadLibrary" in target:
+                          library_loads.append({
+                              "method": method,
+                              "candidate_library_names": sorted(set(method_strings)),
+                          })
+              result[class_name] = {
+                  "defined": True,
+                  "method_count": len(methods),
+                  "method_signatures": methods[:200],
+                  "bridge_invocations": refs[:1000],
+                  "native_library_loads": library_loads,
+              }
+          pathlib.Path(
               "reports/asphalt-nitro-1.8.0a/java-bridge-call-map.json"
           ).write_text(json.dumps(result, indent=2))
           PY
