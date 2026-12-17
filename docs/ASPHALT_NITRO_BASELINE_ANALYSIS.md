@@ -101,6 +101,17 @@ A normalized filename matcher compares the 55 vehicle model assets with the 65 c
 
 The 65 vehicle/world .shapedef files are valid XML and contain 149 collision primitives: 73 boxes, 68 capsules, 5 spheres and 3 cylinders. Vehicle definitions expose dimensions, positions, rotations and scales directly. This is a fully parseable first asset family and should become the reference implementation for the format-aware extraction layer.
 
+### Audio format verification
+
+All 60 embedded audio files were successfully parsed with FFprobe:
+- 40 .mpc files are Musepack SV8 (codec musepack8).
+- 20 .ogg files are Vorbis.
+- 50 streams are 32 kHz and 10 are 22.05 kHz.
+- 56 are mono and 4 are stereo.
+- No probe errors occurred.
+
+The audio pipeline does not need a custom decoder for these assets: FFmpeg/FFprobe already recognizes both codecs. The analysis workflow now produces per-file codec, sample-rate, channel and layout metadata.
+
 ## 4. Native bridge and subsystem map
 
 The ARM64 core library exposes JNI entry points for:
