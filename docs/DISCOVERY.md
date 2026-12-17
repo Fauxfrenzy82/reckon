@@ -43,12 +43,13 @@ The connector searches public APKMirror release pages and returns candidate list
 - `recon acquire-latest PACKAGE_ID [--output DIR]` selects the highest indexed version code for a package.
 - `recon inspect FILE.apk` remains available for local authorized test cases.
 
-## Scheduled operation
+## Scheduled operation (paused)
 
-GitHub Actions runs discovery every six hours and on manual dispatch. The scheduled job acquires
-the latest version of its configured package (currently the F-Droid client) and uploads the
-catalogue output and APK as a 14-day workflow artifact. It does not download every APK in the
-catalogue or run reverse engineering.
+The six-hour schedule and push-triggered discovery are disabled. The workflow is manual-only
+(`workflow_dispatch`). The Asphalt benchmark targets and their evidence leads are recorded in
+`catalog/asphalt_targets.json`. This pause prevents repeated Asphalt scans while preserving the
+ability to run a deliberately requested discovery job. APK candidates in the manifest are not
+considered acquired or verified until their bytes and signing certificates are checked locally.
 
 ## Trust boundaries
 
