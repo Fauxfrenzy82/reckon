@@ -1,0 +1,110 @@
+{
+  "schema_version": 1,
+  "generated_at": "2026-12-17",
+  "status": "catalogued_not_binary_verified",
+  "publisher": "Gameloft SE",
+  "policy": "Third-party archive metadata is a lead only. Do not label an APK verified until Reckon acquires the bytes, checks package/version metadata, computes SHA-256, and verifies the APK signing certificate.",
+  "targets": [
+    {
+      "id": "asphalt-legends-android",
+      "title": "Asphalt Legends",
+      "aliases": [
+        "Asphalt Legends Unite",
+        "Asphalt 9: Legends"
+      ],
+      "package_id": "com.gameloft.android.ANMP.GloftA9HM",
+      "latest_observed_version": "54.0.5a",
+      "latest_observed_date": "2026-12-09",
+      "min_android": "9.0+",
+      "official_store": "https://play.google.com/store/apps/details?id=com.gameloft.android.ANMP.GloftA9HM",
+      "binary_candidates": [
+        {
+          "source": "APKPure",
+          "url": "https://apkpure.net/asphalt9-legends-apk/com.gameloft.android.ANMP.GloftA9HM",
+          "version": "54.0.5a",
+          "reported_sha256": "e674bb30accbbff410e35d7f856ca938d6be8782ecb02281a8e61ea17f76a67b",
+          "reported_size": "3.7 GB",
+          "trust": "third_party_candidate",
+          "note": "Source-reported checksum; not independently verified by Reckon."
+        },
+        {
+          "source": "APKMirror",
+          "url": "https://www.apkmirror.com/playstore_category/game_racing/",
+          "version": "53.5.3a",
+          "trust": "third_party_listing_only",
+          "note": "Older listing, not the newest observed version."
+        }
+      ],
+      "acquisition_status": "not_acquired",
+      "signature_status": "not_verified"
+    },
+    {
+      "id": "asphalt-8-android",
+      "title": "Asphalt 8 - Car Racing Game",
+      "aliases": [
+        "Asphalt 8: Airborne"
+      ],
+      "package_id": "com.gameloft.android.ANMP.GloftA8HM",
+      "latest_observed_version": "9.3.0i",
+      "latest_observed_date": "2026-12-09",
+      "min_android": "7.0+",
+      "official_store": "https://play.google.com/store/apps/details?id=com.gameloft.android.ANMP.GloftA8HM",
+      "binary_candidates": [
+        {
+          "source": "Softonic",
+          "url": "https://asphalt-8.en.softonic.com/android",
+          "version": "9.3.0i",
+          "reported_sha256": "ad24b4abec99a6f64ac8f5256dcf236f7a0a909fb31d9d8f5ac4249b3e530506",
+          "reported_sha1": "1f48a0c491cb31adce14842216413ebed7387fa0",
+          "format": "XAPK",
+          "filename": "com.gameloft.android.ANMP.GloftA8HM_9.3.0i.xapk",
+          "trust": "third_party_candidate",
+          "note": "Checksum source-reported; signer not checked by Reckon."
+        },
+        {
+          "source": "APKMirror",
+          "url": "https://www.apkmirror.com/uploads/?appcategory=asphalt-8-airborne",
+          "version": "9.2.0i",
+          "trust": "third_party_listing_only",
+          "note": "Older listing."
+        }
+      ],
+      "acquisition_status": "not_acquired",
+      "signature_status": "not_verified"
+    },
+    {
+      "id": "asphalt-nitro-android",
+      "title": "Asphalt Nitro",
+      "aliases": [],
+      "package_id": "com.gameloft.android.ANMP.GloftAGHM",
+      "latest_observed_version": "1.8.0a",
+      "latest_observed_version_code": 18001,
+      "latest_observed_date": "2024-08-27",
+      "min_android": "5.0+",
+      "binary_candidates": [
+        {
+          "source": "APKMirror",
+          "url": "https://www.apkmirror.com/uploads/?appcategory=asphalt-nitro",
+          "version": "1.8.0a",
+          "trust": "third_party_listing_only"
+        },
+        {
+          "source": "APK.watch",
+          "url": "https://asphalt-nitro.apk.watch/1.8.0a",
+          "version": "1.8.0a",
+          "reported_sha1": "8c46eccf903a4fd80d1be7cd398ab5303bd78bfb",
+          "trust": "third_party_candidate",
+          "note": "Source-reported file hash; verify downloaded bytes."
+        }
+      ],
+      "reported_signing_certificate": {
+        "sha1": "ebb8a6588f7289488f8d30d11dc020bc8d4cfb0c",
+        "sha256": "2173a248e2b11f9760b9167f398b183c92816cf8fc74afd3c64b22eddf50481c",
+        "signer": "O=Gameloft, L=New York, ST=NewYork, C=US",
+        "trust": "third_party_reported_not_independently_verified"
+      },
+      "acquisition_status": "not_acquired",
+      "signature_status": "not_verified"
+    }
+  ]
+}
