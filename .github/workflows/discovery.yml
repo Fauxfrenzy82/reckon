@@ -13,6 +13,16 @@ on:
         required: false
         default: ""
         type: string
+      target_package:
+        description: Commercial Android package to research remotely
+        required: false
+        default: com.gameloft.android.ANMP.GloftAGHM
+        type: string
+      run_packrat:
+        description: Attempt Packrat Google Play acquisition (free apps; best-effort)
+        required: false
+        default: true
+        type: boolean
 
 permissions:
   contents: read
@@ -51,6 +61,22 @@ jobs:
             args+=(--acquire-package "$RECKON_ACQUIRE_PACKAGE" --output ./artifacts)
           fi
           recon discover "${args[@]}" > discovery-results/catalogue.json
+      - name: Remote commercial-game source discovery
+        env:
+          RECKON_TARGET_PACKAGE: ${{ inputs.target_package }}
+        run: |
+          if [ -n "$RECKON_TARGET_PACKAGE" ]; then
+            recon discover-remote "$RECKON_TARGET_PACKAGE" --apkcombo-slug asphalt-nitro > discovery-results/remote-sources.json
+          fi
+      - name: Install pinned Packrat adapter
+        if: ${{ inputs.run_packrat && inputs.target_package != '' }}
+        run: python -m pip install "git+https://github.com/sp00nznet/Packrat.git@e39de0a19cac00b3cbca04c99788989bd7f53e73"
+      - name: Attempt Packrat acquisition
+        if: ${{ inputs.run_packrat && inputs.target_package != '' }}
+        continue-on-error: true
+        env:
+          RECKON_TARGET_PACKAGE: ${{ inputs.target_package }}
+        run: recon acquire-packrat "$RECKON_TARGET_PACKAGE" --output ./artifacts/packrat
       - name: Optional cross-source discovery
         if: ${{ inputs.query != '' }}
         env:
@@ -61,6 +87,6 @@ jobs:
           name: reckon-discovery-${{ github.run_id }}
           path: |
             discovery-results/*.json
-            artifacts/*.apk
+            artifacts/**/*
           if-no-files-found: warn
           retention-days: 14
