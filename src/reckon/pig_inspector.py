@@ -1,7 +1,7 @@
-"""Read-only metadata parser for Gameloft PIG model containers.
+"""Read-only parser and geometry decoder for Gameloft PIG model containers.
 
-The parser follows independently observed record layouts and does not decode
-compressed geometry buffers yet. It never executes or extracts model payloads.
+It validates hierarchy, vertex streams, indices and optional LZ4 buffers; it
+never executes model payloads.
 """
 
 from __future__ import annotations
@@ -462,7 +462,9 @@ def inspect_pig(
     }
 
 
-def inspect_pig_archive(\n    archive_path: Path, *, include_geometry: bool = False,\n) -> dict[str, Any]:
+def inspect_pig_archive(
+    archive_path: Path, *, include_geometry: bool = False,
+) -> dict[str, Any]:
     """Inspect all .pig model members in an embedded game-data ZIP."""
     if not archive_path.is_file():
         raise PigFormatError(f"game-data archive does not exist: {archive_path}")
