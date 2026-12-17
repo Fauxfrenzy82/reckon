@@ -34,6 +34,7 @@ def _sample_pig() -> bytes:
     data += struct.pack("<Bi", 0, 0)
     data += struct.pack("<ii", 4, 12)
     data += b"lz4!"
+    data += b"\x00\x00\x00\x00"
     return bytes(data)
 
 
@@ -52,6 +53,8 @@ def test_inspect_pig_reads_hierarchy_and_mesh_metadata():
     assert mesh["textures"] == ["body_diffuse"]
     assert mesh["vertex_attributes"] == ["position", "normal"]
     assert mesh["geometry"]["uncompressed_bytes"] == 12
+    assert report["trailing_bytes"] == 4
+    assert report["trailing_hex"] == "00000000"
 
 
 def test_inspect_pig_archive_counts_all_models(tmp_path):
