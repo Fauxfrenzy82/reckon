@@ -58,6 +58,20 @@ SOURCES = (
         "https://www.apkmirror.com/",
         "https://www.apkmirror.com/faq/",
     ),
+    SourceDefinition(
+        "apkcombo", "APKCombo", "third-party-archive", 3,
+        "public-page-discovery", "source-metadata-only-until-apk-signature-verification",
+        False,
+        "Candidate discovery only; source metadata is not a trust anchor.",
+        "https://apkcombo.com/",
+    ),
+    SourceDefinition(
+        "packrat", "Packrat Google Play acquisition", "official-store-client", 2,
+        "local-cli-adapter", "play-delivery-integrity-and-apk-signature-review",
+        True,
+        "Optional local Google Play acquisition adapter; requires user-supplied account access.",
+        "https://github.com/hashemi/packrat",
+    ),
 )
 
 
