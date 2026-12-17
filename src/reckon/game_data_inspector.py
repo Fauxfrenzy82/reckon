@@ -3,9 +3,11 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 import zipfile
 import xml.etree.ElementTree as ET
 from collections import Counter
+from difflib import SequenceMatcher
 from pathlib import Path, PurePosixPath
 from typing import Any
 
@@ -80,6 +82,45 @@ def inspect_game_data(path: str | Path) -> dict[str, Any]:
             name for name in model_files
             if PurePosixPath(name).name.lower().startswith("car_")
         )
+        shape_files = [
+            name for name in names if name.startswith("collisions/")
+            and name.lower().endswith(".shapedef")
+        ]
+
+        def normalize_asset_name(value: str) -> str:
+            stem = PurePosixPath(value).stem.lower()
+            stem = re.sub(r"^car_", "", stem)
+            stem = re.sub(r"_opt$", "", stem)
+            stem = re.sub(r"_(final_20|final|xtr|sedan|xp5)$", "", stem)
+            return re.sub(r"[^a-z0-9]", "", stem)
+
+        shape_keys = [
+            (name, normalize_asset_name(name)) for name in shape_files
+        ]
+        vehicle_collision_candidates = []
+        for model in vehicle_models:
+            model_key = normalize_asset_name(model)
+            matches = sorted(
+                (
+                    (SequenceMatcher(None, model_key, shape_key).ratio(), name)
+                    for name, shape_key in shape_keys
+                ),
+                reverse=True,
+            )
+            if matches and matches[0][0] >= 0.50:
+                score, candidate = matches[0]
+                vehicle_collision_candidates.append({
+                    "vehicle_model": model,
+                    "collision_candidate": candidate,
+                    "similarity": round(score, 3),
+                    "confidence": (
+                        "high" if score >= 0.85
+                        else "medium" if score >= 0.70
+                        else "low"
+                    ),
+                    "verified_mapping": False,
+                })
+
         gameprofiles = None
         gameoptions = None
         sns = None
@@ -144,10 +185,6 @@ def inspect_game_data(path: str | Path) -> dict[str, Any]:
             data = _read_json(archive, "misc/snsconfig.json")
             sns = data.get("snsConfig", {})
 
-        shape_files = [
-            name for name in names if name.startswith("collisions/")
-            and name.lower().endswith(".shapedef")
-        ]
         shape_counts = Counter()
         shape_samples = []
         valid_shape_files = 0
@@ -240,6 +277,7 @@ def inspect_game_data(path: str | Path) -> dict[str, Any]:
             "model_asset_count": len(model_files),
             "vehicle_model_count": len(vehicle_models),
             "vehicle_model_samples": [PurePosixPath(name).name for name in vehicle_models[:100]],
+            "vehicle_collision_candidates": vehicle_collision_candidates,
             "configuration": {
                 "gameprofiles": gameprofiles,
                 "game_options": gameoptions,
