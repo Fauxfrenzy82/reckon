@@ -12,13 +12,11 @@ import shutil
 import subprocess
 from dataclasses import asdict, dataclass
 from pathlib import Path
-from urllib.parse import urlparse
 
 import requests
 
 UA = "Reckon-Research/0.5 (+https://github.com/Fauxfrenzy82/reckon)"
 APKCOMBO_BASE = "https://apkcombo.com"
-ALLOWED_APKCOMBO_HOSTS = {"apkcombo.com", "www.apkcombo.com"}
 
 
 @dataclass(frozen=True, slots=True)
