@@ -26,7 +26,8 @@ from .static_analysis import StaticAnalysisError, write_report
 from .game_data_inspector import GameDataInspectionError, inspect_game_data
 from .clara_inspector import ClaraInspectionError, inspect_clara_archive
 from .pig_inspector import (
-    PigFormatError, inspect_pig_archive, inspect_pig_geometry_archive,
+    PigFormatError, export_pig_archive, inspect_pig_archive,
+    inspect_pig_geometry_archive,
 )
 
 app = typer.Typer(no_args_is_help=True, help="Reckon Android research lab.")
@@ -392,6 +393,31 @@ def decode_pig_geometry_command(
         "parse_failures": report["parse_failure_count"],
     }, indent=2))
     if report["geometry_decode"]["status"] != "complete":
+        raise typer.Exit(code=1)
+
+
+@app.command("export-pig-archive")
+def export_pig_archive_command(
+    archive: Path = typer.Argument(
+        ..., exists=True, readable=True, help="Embedded game-data ZIP archive."
+    ),
+    output: Path = typer.Option(
+        Path("./case/pig-export"), "--output", "-o", help="Directory for glTF models."
+    ),
+) -> None:
+    """Export PIG models and their LODs to glTF 2.0 with binary geometry."""
+    try:
+        report = export_pig_archive(archive, output)
+    except (PigFormatError, OSError, ValueError) as exc:
+        raise typer.BadParameter(str(exc)) from exc
+    typer.echo(json.dumps({
+        "manifest": str(output / "export-manifest.json"),
+        "exported_models": report["exported_model_count"],
+        "failed_models": report["failed_model_count"],
+        "exported_meshes": report["exported_mesh_count"],
+        "binary_bytes": report["exported_binary_bytes"],
+    }, indent=2))
+    if report["failed_model_count"] or not report["exported_model_count"]:
         raise typer.Exit(code=1)
 
 
