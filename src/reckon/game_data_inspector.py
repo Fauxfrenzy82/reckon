@@ -329,6 +329,7 @@ def inspect_game_data(path: str | Path) -> dict[str, Any]:
                     "classification": "ogg_container",
                     "confidence": "high",
                     "parser_status": "standard_container",
+                    "signature_matches": format_samples.get(".ogg", {}).get("samples", [{}])[0].get("prefix_hex", "").startswith("4f 67 67 53"),
                 },
                 ".bgin": {
                     "classification": "unknown_gui_binary",
