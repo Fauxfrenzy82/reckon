@@ -15,7 +15,7 @@ REPOSITORIES = {
     "fdroid-archive": "https://f-droid.org/archive/",
 }
 FDROID_REPO_KEY_SHA256 = "43238d512c1e5eb2d6569f4a3afbf5523418b82e0a3ed1552770abb9a9c9ccab"
-MAX_INDEX_BYTES = 100 * 1024 * 1024
+MAX_INDEX_BYTES = 256 * 1024 * 1024
 
 
 @dataclass(frozen=True, slots=True)
@@ -50,7 +50,7 @@ def _download_index(session: requests.Session, repo_url: str) -> Path:
                 continue
             size += len(chunk)
             if size > MAX_INDEX_BYTES:
-                raise ValueError("F-Droid index exceeds 100 MiB limit")
+                raise ValueError("F-Droid index exceeds 256 MiB limit")
             temp.write(chunk)
         temp.close()
         return Path(temp.name)
