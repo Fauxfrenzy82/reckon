@@ -66,7 +66,7 @@ public class ExportFunctionInventory extends GhidraScript {
                     }
                 }
                 writer.printf(
-                    "%s\t%s\t%d\t%b\t%b\t%s\t%s%n",
+                    "%s\t%s\t%d\t%b\t%b\t%s\t%s\t%s%n",
                     function.getEntryPoint(), clean(name), bodyBytes,
                     function.isThunk(), function.isExternal(),
                     clean(prototype), status, clean(callees)
