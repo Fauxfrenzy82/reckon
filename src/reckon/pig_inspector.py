@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import hashlib
 import io
+import json
 import math
 import re
 import struct
@@ -878,10 +879,22 @@ def export_pig_archive(archive_path: Path, output_dir: Path) -> dict[str, Any]:
         "failures": failures,
         "limitations": [
             "PIG node and mesh transforms are preserved.",
-            "Each available LOD is exported as a separate glTF scene; LOD 1 is the default scene.",
-            "Texture files are not converted or attached yet; source slot names remain in material extras.",
-            "Unknown per-vertex tail bytes are preserved in untyped bufferViews for further analysis.",
-            "Source triangle index order is preserved without guessing engine winding conventions.",
+            (
+                "Each available LOD is exported as a separate glTF scene; "
+                "LOD 1 is the default scene."
+            ),
+            (
+                "Texture files are not converted or attached yet; source "
+                "slot names remain in material extras."
+            ),
+            (
+                "Unknown per-vertex tail bytes are preserved in untyped "
+                "bufferViews for further analysis."
+            ),
+            (
+                "Source triangle index order is preserved without guessing "
+                "engine winding conventions."
+            ),
         ],
     }
     output_dir.mkdir(parents=True, exist_ok=True)
