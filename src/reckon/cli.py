@@ -34,7 +34,7 @@ def discover(
         Path("./artifacts"), "--output", "-o", help="Artifact directory for optional acquisition."
     ),
 ) -> None:
-    """Discover signed catalogue versions and optionally acquire one package in the same pass."""
+    """Discover versions from signed F-Droid and IzzyOnDroid catalogues."""
     try:
         candidates = discover_fdroid(query=query, limit=limit)
         result: dict[str, object] = {"candidates": [item.as_dict() for item in candidates]}
@@ -59,7 +59,7 @@ def acquire(
         Path("./artifacts"), "--output", "-o", help="Artifact directory."
     ),
 ) -> None:
-    """Download one exact F-Droid version and verify its signed-index SHA-256."""
+    """Download one exact signed-repository version and verify its indexed SHA-256."""
     try:
         candidates = discover_fdroid(query=package_id, limit=250000)
         match = next(
@@ -84,7 +84,7 @@ def acquire_latest(
         Path("./artifacts"), "--output", "-o", help="Artifact directory."
     ),
 ) -> None:
-    """Acquire the newest indexed version of one exact package ID."""
+    """Acquire the newest indexed version from the enabled signed repositories."""
     try:
         candidates = discover_fdroid(query=package_id, limit=5000)
         matches = [item for item in candidates if item.package_id == package_id]
