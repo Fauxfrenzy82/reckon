@@ -43,7 +43,10 @@ public class ExportFunctionInventory extends GhidraScript {
                     + "GameInstaller|GDRMPolicy|NIAP_1(GetCRMUrl|GetCRMFeed|GetAccessToken|GetUserCredential)|"
                     + "FUN_(0058f954|00597b2c|00591f84|00289d18|0060f2c0|005878ac|"
                     + "0060eed0|0060f450|00285800|00285a10|0060f5fc|00587890|"
-                    + "004322c4|004323b0|00432604|00432728)).*"
+                    + "004322c4|004323b0|00432604|00432728|0028558c|00289f54|00289fbc|"
+                    + "005875cc|005875e8|005878c8|0058f8b0|0058750c|005977c0|006a9950|"
+                    + "006af308|00588dbc|005913a4|00591ed8|0060cb68|0060cf14|0060f034|"
+                    + "00607ee8|006086cc|006086d8|006086e4|0060c868|0060e640)).*"
                 );
                 String status = "not_selected";
                 String callees = "";
@@ -64,7 +67,10 @@ public class ExportFunctionInventory extends GhidraScript {
                         + "NIAP_1(GetCRMUrl|GetCRMFeed|GetAccessToken|GetUserCredential)|"
                         + "FUN_(0058f954|00597b2c|00591f84|00289d18|0060f2c0|005878ac|"
                         + "0060eed0|0060f450|00285800|00285a10|0060f5fc|00587890|"
-                        + "004322c4|004323b0|00432604|00432728)).*"
+                        + "004322c4|004323b0|00432604|00432728|0028558c|00289f54|00289fbc|"
+                        + "005875cc|005875e8|005878c8|0058f8b0|0058750c|005977c0|006a9950|"
+                        + "006af308|00588dbc|005913a4|00591ed8|0060cb68|0060cf14|0060f034|"
+                        + "00607ee8|006086cc|006086d8|006086e4|0060c868|0060e640)).*"
                     );
                     if (traceCalls) {
                         try {
