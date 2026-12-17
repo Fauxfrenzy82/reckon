@@ -43,21 +43,23 @@ recon acquire org.example.app VERSION_CODE --output ./artifacts
 recon acquire-latest org.example.app --output ./artifacts
 ```
 
-Acquisition currently supports candidates from the pinned F-Droid/IzzyOnDroid signed indexes only. It refuses unverified metadata, non-HTTPS or unapproved hosts, redirects, oversized files and SHA-256 mismatches. It does not acquire arbitrary third-party APKs or access Google Play accounts.
+Acquisition currently supports candidates from the pinned F-Droid/IzzyOnDroid signed indexes only. It refuses unverified metadata, non-HTTPS or unapproved hosts, redirects, oversized files and SHA-256 mismatches. It does not acquire arbitrary third-party APKs or access Google Play accounts. For Play-installed applications, install on an authorized device and use `recon acquire-device PACKAGE_ID`; Play may deliver splits and asset packs specific to that device.
 
 ## Inspect an authorized local APK
 
 ```bash
 recon inspect ./authorized-app.apk --output ./case
+recon inspect-bundle ./game.xapk --output ./case
+recon acquire-device com.example.game --output ./artifacts/device
 ```
 
-Inspection hashes and inventories the APK container without executing it. It is not a decompiler and does not reconstruct Java/Kotlin source. JADX, Apktool, Ghidra, runtime instrumentation and automated reconstruction are not yet integrated.
+Inspection hashes and inventories the APK container without executing it. `inspect-bundle` inventories XAPK/APKM/APKS/OBB/ZIP containers without extracting members. `acquire-device` pulls installed APK splits and accessible shared OBB files from an authorized, ADB-connected Android device; it does not access private app data. It is not a decompiler and does not reconstruct Java/Kotlin source. JADX, Apktool, Ghidra, runtime instrumentation and automated reconstruction are not yet integrated.
 
 ## Asphalt benchmark
 
 The three Asphalt targets are recorded in `catalog/asphalt_targets.json` as **catalogued, not acquired**. The manifest contains candidate sources and source-reported metadata only. No Asphalt binary is currently claimed to be present or verified by Reckon.
 
-The 3.7 GB Asphalt Legends bundle is larger than the current 2 GiB signed-repository APK acquisition ceiling and is not a single ordinary APK. Bundle-aware acquisition, split-package validation and independent publisher-certificate comparison remain required before it can be promoted to verified evidence.
+The 3.7 GB Asphalt Legends bundle is larger than the current 2 GiB signed-repository APK acquisition ceiling and is not a single ordinary APK. Bundle-aware acquisition, split-package validation and independent publisher-certificate comparison remain required before it can be promoted to verified evidence. Play Asset Delivery content may not appear in the shared OBB directory and can be downloaded on demand.
 
 ## Automation and persistence
 
