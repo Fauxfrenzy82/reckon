@@ -91,6 +91,18 @@
       "min_android": "5.0+",
       "binary_candidates": [
         {
+          "source": "AM5",
+          "url": "https://am5.com/apk/Asphalt-Nitro/com.gameloft.android.ANMP.GloftAGHM/4073",
+          "download_url": "https://am5.com/download/Asphalt-Nitro/com.gameloft.android.ANMP.GloftAGHM/4073/apk/0",
+          "version": "1.8.0a",
+          "version_code": 18001,
+          "reported_size": "83.73 MB",
+          "reported_md5": "afdf384f7f4d7b36dc85ea689c20bc29",
+          "reported_signer_sha1": "ebb8a6588f7289488f8d30d11dc020bc8d4cfb0c",
+          "trust": "third_party_candidate",
+          "note": "Public AM5 listing exposes a normal SharePoint-hosted APK download link. Provider metadata and MD5 are leads only; downloaded bytes and signer remain unverified."
+        },
+        {
           "source": "APKMirror",
           "url": "https://www.apkmirror.com/uploads/?appcategory=asphalt-nitro",
           "version": "1.8.0a",
@@ -136,7 +148,8 @@
           "reported_sha1": "8c46eccf903a4fd80d1be7cd398ab5303bd78bfb",
           "trust": "third_party_checksum_claim"
         }
-      ]
+      ],
+      "acquisition_workflow": "recon acquire-asphalt-nitro --output ./artifacts/asphalt-nitro-1.8.0a"
     }
   ]
 }
