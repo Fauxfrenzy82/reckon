@@ -5,7 +5,9 @@ from reckon.discovery.registry import list_sources
 
 def test_registry_has_multiple_independent_source_types():
     sources = {item["source_id"]: item for item in list_sources()}
-    assert {"fdroid-official", "fdroid-archive", "izzyondroid", "github-releases", "apkmirror"} <= set(sources)
+    expected = {"fdroid-official", "fdroid-archive", "izzyondroid"}
+    expected |= {"github-releases", "apkmirror"}
+    assert expected <= set(sources)
     assert sources["apkmirror"]["automatic_acquisition"] is False
     assert sources["github-releases"]["metadata_verification"] != "signed-index"
 
@@ -22,8 +24,22 @@ def test_github_release_discovery_extracts_only_android_package_assets(monkeypat
                 "published_at": "2026-01-01T00:00:00Z",
                 "prerelease": False,
                 "assets": [
-                    {"name": "app.apk", "browser_download_url": "https://github.com/example/app/releases/download/v1.2/app.apk", "size": 100, "digest": "sha256:" + "a" * 64},
-                    {"name": "source.zip", "browser_download_url": "https://github.com/example/app/releases/download/v1.2/source.zip", "size": 200, "digest": None},
+                    {
+                        "name": "app.apk",
+                        "browser_download_url": (
+                            "https://github.com/example/app/releases/download/v1.2/app.apk"
+                        ),
+                        "size": 100,
+                        "digest": "sha256:" + "a" * 64,
+                    },
+                    {
+                        "name": "source.zip",
+                        "browser_download_url": (
+                            "https://github.com/example/app/releases/download/v1.2/source.zip"
+                        ),
+                        "size": 200,
+                        "digest": None,
+                    },
                 ],
             }]
 
