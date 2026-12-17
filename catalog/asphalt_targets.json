@@ -216,7 +216,30 @@
             ".bgin",
             ".shapedef",
             ".coll"
-          ]
+          ],
+          "shape_definitions": {
+            "files_found": 65,
+            "valid_xml_files": 65,
+            "collision_primitives": 149,
+            "shape_type_counts": {
+              "box": 73,
+              "capsule": 68,
+              "sphere": 5,
+              "cylinder": 3
+            }
+          },
+          "format_fingerprints": {
+            ".bclara": "aa 1a 0c 00",
+            ".blibclara": "aa 1a 0c 00",
+            ".bgin": "aa 1a 0c 00",
+            ".sbsbin": "b1 53 53 42",
+            ".pig": "64 00 00 00",
+            ".coll": "64 00 00 00",
+            ".anim": "1e 00 00 00",
+            ".mpc": "4d 50 43 4b 53 48",
+            ".shapedef": "3c 64 65 66 3e",
+            ".ogg": "4f 67 67 53"
+          }
         },
         "level_files": [
           "alps",
