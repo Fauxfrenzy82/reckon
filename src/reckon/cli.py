@@ -289,6 +289,37 @@ def acquire_packrat_command(
     typer.echo(json.dumps(report, indent=2))
 
 
+@app.command("inspect-bundle")
+def inspect_bundle_command(
+    bundle: Path = typer.Argument(..., exists=True, readable=True),
+    output: Path = typer.Option(Path("./case"), "--output", "-o"),
+) -> None:
+    """Inventory an APK/XAPK/APKM/APKS/OBB container without extracting it."""
+    try:
+        report = inspect_bundle(str(bundle))
+    except (BundleInspectionError, OSError, ValueError) as exc:
+        raise typer.BadParameter(str(exc)) from exc
+    output.mkdir(parents=True, exist_ok=True)
+    target = output / f"{bundle.name}.bundle-inspection.json"
+    target.write_text(json.dumps(report, indent=2), encoding="utf-8")
+    typer.echo(json.dumps({"report": str(target), "inventory": report}, indent=2))
+
+
+@app.command("acquire-device")
+def acquire_device_command(
+    package_id: str = typer.Argument(..., help="Installed Android package ID."),
+    output: Path = typer.Option(Path("./artifacts/device"), "--output", "-o"),
+    serial: str | None = typer.Option(None, "--serial"),
+    adb: str = typer.Option("adb", "--adb"),
+) -> None:
+    """Acquire installed APK splits and accessible shared OBB files via ADB."""
+    try:
+        report = acquire_installed_package(package_id, output, serial=serial, adb=adb)
+    except (DeviceAcquisitionError, OSError, ValueError) as exc:
+        raise typer.BadParameter(str(exc)) from exc
+    typer.echo(json.dumps(report, indent=2))
+
+
 @app.command("acquire-asphalt-nitro")
 def acquire_asphalt_nitro_command(
     output: Path = typer.Option(
