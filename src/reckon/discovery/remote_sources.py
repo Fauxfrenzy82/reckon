@@ -47,10 +47,15 @@ def discover_apkcombo(package_id: str, slug: str | None = None) -> list[RemoteCa
         raise RuntimeError(f"APKCombo declined automated access (HTTP {response.status_code})")
     response.raise_for_status()
     html = response.text
+    final_url = getattr(response, "url", url)
+    if not final_url.startswith(APKCOMBO_BASE + "/"):
+        raise ValueError("APKCombo redirected outside its public site")
     # Extract only metadata visible on the exact package page.
     page_package = re.search(r'"(?:packageName|package_name|appId)"\s*:\s*"([^"]+)"', html)
     if page_package and page_package.group(1) != package_id:
         raise ValueError("APKCombo page package ID does not match requested package")
+    if not page_package and package_id not in html:
+        raise ValueError("APKCombo page does not independently expose the requested package ID")
     title_match = re.search(r"<title[^>]*>(.*?)</title>", html, re.I | re.S)
     title = re.sub(r"\s+", " ", title_match.group(1)).strip() if title_match else package_id
     version_match = re.search(r'"versionName"\s*:\s*"([^"]+)"', html)
