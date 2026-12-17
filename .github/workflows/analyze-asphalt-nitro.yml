@@ -8,6 +8,7 @@ on:
       - "src/reckon/static_analysis.py"
       - "src/reckon/game_data_inspector.py"
       - "src/reckon/clara_inspector.py"
+      - "src/reckon/pig_inspector.py"
       - "src/reckon/vendor/clara/**"
       - "src/reckon/cli.py"
       - "tests/test_static_analysis.py"
