@@ -422,9 +422,12 @@ jobs:
               "## Files",
               "- static-analysis.json: Reckon archive and binary inventory.",
               "- apk-summary.txt, AndroidManifest.xml, permissions.txt: Android package metadata.",
-              "- dex-list.txt: DEX inventory.",
-              "- decompiled-code-inventory.json: decompiler output inventory.",
-              "- jadx/: best-effort decompiled source.",
+              "- dex-list.txt, dex-defined-classes.txt, dex-all-class-references.txt: DEX structure and class references.",
+              "- dex-class-existence.json, java-bridge-call-map.json: installer/DRM presence and Java-to-native call map.",
+              "- data01-inspection/: embedded game-data and collision-shape inventory.",
+              "- native-analysis/: ELF headers, dynamic symbols and filtered native string indicators.",
+              "- decompiled-code-inventory.json: Gameloft class/method inventory and decompiler error summary.",
+              "- JADX source is generated transiently for analysis and removed before artifact upload.",
           ]
           (root / "README-analysis.md").write_text("\n".join(notes) + "\n")
           # Keep decompiled source ephemeral on the runner; upload only structural summaries.
