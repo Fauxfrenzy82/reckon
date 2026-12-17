@@ -842,7 +842,10 @@ def export_pig_archive(archive_path: Path, output_dir: Path) -> dict[str, Any]:
                     "source": source,
                     "source_format": "Gameloft PIG",
                     "available_lods": lod_values,
-                    "texture_conversion": "not yet converted; source filenames retained in material extras",
+                    "texture_conversion": (
+                        "not yet converted; source filenames retained "
+                        "in material extras"
+                    ),
                 },
             },
             "scene": 0,
