@@ -21,6 +21,7 @@ from .discovery.remote_sources import (
     discover_apkcombo,
 )
 from .models import Provenance
+from .am5_acquisition import acquire_asphalt_nitro_am5
 
 app = typer.Typer(no_args_is_help=True, help="Reckon Android research lab.")
 
@@ -285,6 +286,21 @@ def acquire_packrat_command(
         report = acquire_packrat(package_id, output, packrat=packrat)
     except Exception as exc:
         raise typer.BadParameter(f"Packrat acquisition failed: {exc}") from exc
+    typer.echo(json.dumps(report, indent=2))
+
+
+@app.command("acquire-asphalt-nitro")
+def acquire_asphalt_nitro_command(
+    output: Path = typer.Option(
+        Path("./artifacts/asphalt-nitro-1.8.0a"), "--output", "-o",
+        help="Artifact directory for the pinned Asphalt Nitro release."
+    ),
+) -> None:
+    """Acquire Asphalt Nitro 1.8.0a (version code 18001) from its public AM5 archive."""
+    try:
+        report = acquire_asphalt_nitro_am5(output)
+    except Exception as exc:
+        raise typer.BadParameter(f"Asphalt Nitro acquisition failed: {exc}") from exc
     typer.echo(json.dumps(report, indent=2))
 
 
