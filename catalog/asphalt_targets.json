@@ -94,15 +94,16 @@
           "source": "APKMirror",
           "url": "https://www.apkmirror.com/uploads/?appcategory=asphalt-nitro",
           "version": "1.8.0a",
-          "trust": "third_party_listing_only"
+          "trust": "third_party_listing_only",
+          "note": "Exact app history; public listing metadata only until the binary is obtained."
         },
         {
-          "source": "APK.watch",
-          "url": "https://asphalt-nitro.apk.watch/1.8.0a",
+          "source": "APKFab",
+          "url": "https://apkfab.com/asphalt-nitro/com.gameloft.android.ANMP.GloftAGHM/versions",
           "version": "1.8.0a",
           "reported_sha1": "8c46eccf903a4fd80d1be7cd398ab5303bd78bfb",
           "trust": "third_party_candidate",
-          "note": "Source-reported file hash; verify downloaded bytes."
+          "note": "Source-reported SHA-1; verify downloaded bytes and signer independently."
         }
       ],
       "reported_signing_certificate": {
@@ -112,7 +113,30 @@
         "trust": "third_party_reported_not_independently_verified"
       },
       "acquisition_status": "not_acquired",
-      "signature_status": "not_verified"
+      "signature_status": "not_verified",
+      "latest_observed_sources": [
+        {
+          "source": "APKMirror",
+          "url": "https://www.apkmirror.com/uploads/?appcategory=asphalt-nitro",
+          "version": "1.8.0a",
+          "uploaded": "2024-08-28",
+          "trust": "third_party_listing_only"
+        },
+        {
+          "source": "AppBrain",
+          "url": "https://www.appbrain.com/app/asphalt-nitro/com.gameloft.android.ANMP.GloftAGHM",
+          "version": "1.8.0a",
+          "removed_from_google_play": "2024-12-29",
+          "trust": "third_party_catalogue_metadata"
+        },
+        {
+          "source": "APKFab",
+          "url": "https://apkfab.com/asphalt-nitro/com.gameloft.android.ANMP.GloftAGHM/versions",
+          "version": "1.8.0a",
+          "reported_sha1": "8c46eccf903a4fd80d1be7cd398ab5303bd78bfb",
+          "trust": "third_party_checksum_claim"
+        }
+      ]
     }
   ]
 }
