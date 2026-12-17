@@ -122,7 +122,7 @@ The JADX structural inventory recovered 195 classes in the com.gameloft namespac
 
 The JNI bridge class declares 19 native methods for initialization, pause/resume, touch, keyboard, surface changes, audio focus, battery, network connection, location and Wi-Fi scan events. The IAP Links class declares 11 native accessors for CRM URL/feed, access token, anonymous/user credentials, client ID, datacenter and federation state. IAP callbacks and GameAPI social callbacks form additional bridges.
 
-The DEX defined-class table independently confirms that GameInstaller and GDRMPolicy are not defined in the APK's DEX class tree, despite their exported JNI names in the native library. JADX surfaced IReferrerReceiver in the installer package. The full referenced-class tree is being checked next; until then, these exports may be stale compatibility code or dynamically referenced legacy hooks, not evidence of a functioning installer path.
+The DEX defined-class table and full referenced-class tree both confirm that GameInstaller and GDRMPolicy are absent from all APK DEX files, despite their exported JNI names in the native library. JADX surfaced IReferrerReceiver in the installer package. The strongest current interpretation is that these are stale/legacy native exports, not an active Java installer or DRM path in this APK. Keep them catalogued as orphaned native symbols until runtime evidence proves otherwise.
 
 The DEX call map also confirms that MainActivity.onCreate loads a native library, and its private S() lifecycle method calls JNIBridge.NativeSetActivityContainer followed by JNIBridge.NativeInit. This is the first concrete Java-to-native startup sequence identified from bytecode rather than inferred from symbol names.
 
