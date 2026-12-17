@@ -139,6 +139,7 @@ def discover(
     limit: int = 200,
     include_archive: bool = True,
     include_izzy: bool = True,
+    source_errors: dict[str, str] | None = None,
 ) -> list[PackageCandidate]:
     """Discover versions from independently pinned F-Droid and IzzyOnDroid signed indexes."""
     if limit < 1 or limit > 250000:
@@ -157,11 +158,24 @@ def discover(
         )
         for source_id, source_config in source_items:
             repo_url = source_config["url"]
-            archive = _download_index(session, repo_url)
-            index_data = _read_verified_index(archive, source_config["fingerprint"])
-            all_candidates.extend(
-                _candidates_from_index(index_data, source_id, repo_url, needle)
-            )
+            try:
+                archive = _download_index(session, repo_url)
+                index_data = _read_verified_index(
+                    archive, source_config["fingerprint"]
+                )
+                all_candidates.extend(
+                    _candidates_from_index(index_data, source_id, repo_url, needle)
+                )
+            except Exception as exc:
+                if source_errors is not None:
+                    source_errors[source_id] = f"{type(exc).__name__}: {exc}"
+                continue
+
+    if not all_candidates and source_errors:
+        details = "; ".join(
+            f"{source}: {error}" for source, error in source_errors.items()
+        )
+        raise RuntimeError(f"All signed catalogue sources failed: {details}")
 
     # Main-repository candidates win ties; archived builds remain available as older versions.
     all_candidates.sort(
