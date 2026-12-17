@@ -94,6 +94,8 @@ Representative members were inspected directly from the nested ZIP without extra
 
 The first concrete decoder targets should be the shared AA 1A 0C 00 container family and the MPCKSH audio header. The current inspector records sample prefixes and full member SHA-256 hashes so format changes can be compared across releases.
 
+The 65 vehicle/world .shapedef files are valid XML and contain 149 collision primitives: 73 boxes, 68 capsules, 5 spheres and 3 cylinders. Vehicle definitions expose dimensions, positions, rotations and scales directly. This is a fully parseable first asset family and should become the reference implementation for the format-aware extraction layer.
+
 ## 4. Native bridge and subsystem map
 
 The ARM64 core library exposes JNI entry points for:
