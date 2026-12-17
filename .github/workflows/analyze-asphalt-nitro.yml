@@ -325,6 +325,7 @@ jobs:
           target_classes = []
           target_packages = {}
           native_loads = set()
+          native_loads_by_class = {}
           for file in java:
               rel = file.relative_to(source)
               dotted = ".".join(rel.parts[:-1])
@@ -359,11 +360,12 @@ jobs:
                           method_signatures.append(stripped[:300])
                           if len(method_signatures) >= 150:
                               break
-              native_loads.update(
-                  __import__("re").findall(
-                      r'System\.loadLibrary\("([^"]+)"\)', content
-                  )
+              library_names = __import__("re").findall(
+                  r'System\.loadLibrary\("([^"]+)"\)', content
               )
+              native_loads.update(library_names)
+              if library_names:
+                  native_loads_by_class[str(rel)] = library_names
               if len(target_classes) < 3000:
                   target_classes.append({
                       "package": dotted,
@@ -398,6 +400,7 @@ jobs:
               "gameloft_package_counts": dict(sorted(target_packages.items())),
               "gameloft_class_inventory": target_classes,
               "native_library_load_calls": sorted(native_loads),
+              "native_library_load_calls_by_class": native_loads_by_class,
               "symbol_references": symbol_references,
               "jadx_error_count": jadx_errors,
               "jadx_output_present": source.exists(),
