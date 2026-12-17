@@ -58,7 +58,10 @@ def discover(query: str, limit: int = 30) -> list[ArchiveListing]:
         headers={"User-Agent": "Reckon-Discovery/0.4 (+https://github.com/Fauxfrenzy82/reckon)"},
     )
     if response.status_code in {403, 429, 503}:
-        raise RuntimeError(f"APKMirror declined automated catalogue access (HTTP {response.status_code}); use the listing URL manually.")
+        raise RuntimeError(
+            f"APKMirror declined automated catalogue access (HTTP {response.status_code}); "
+            "use the listing URL manually."
+        )
     response.raise_for_status()
     parser = _Links()
     parser.feed(response.text)
