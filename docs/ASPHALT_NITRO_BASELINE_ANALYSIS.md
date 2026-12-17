@@ -13,6 +13,7 @@
 - Application class: com.gameloft.android.ANMP.GloftAGHM.FrameworkApplication.
 - Main launcher: com.gameloft.android.ANMP.GloftAGHM.MainActivity.
 - debuggable=false.
+- Three embedded SDK/client configuration values were redacted from the shareable manifest report; the analysis archive does not publish their raw values.
 - Manifest inventory: 89 activities, 19 services, 19 broadcast receivers and 11 content providers.
 - Permissions include Internet/network state, coarse location, legacy external storage, wake lock, billing, notifications, advertising identifiers and Firebase messaging.
 
