@@ -29,6 +29,8 @@ recon --help
 ```bash
 recon discover --limit 5000
 recon discover --query firefox --limit 100
+recon hunt "Asphalt Nitro"
+recon sources
 recon sources
 recon search-github "asphalt nitro android"
 recon discover-github owner repository
