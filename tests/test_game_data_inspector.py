@@ -23,11 +23,11 @@ def test_summarizes_game_data_assets_and_profiles_without_extraction(tmp_path):
     }
     options = {"header": {"file_version": 2}, "profiles": {"CPU": {"defaults": []}}}
     with zipfile.ZipFile(path, "w") as archive:
-        archive.writestr("levels/nevada.bclara", b"level")
+        archive.writestr("levels/nevada.bclara", b"\xaa\x1a\x0c\x00level")
         archive.writestr("levels/italy.bclara", b"level")
         archive.writestr("models/car_test.pig", b"model")
         archive.writestr("models/road.pig", b"model")
-        archive.writestr("textures/road.sbsbin", b"texture")
+        archive.writestr("textures/road.sbsbin", b"\xb1SSBtexture")
         archive.writestr("gameprofiles/gameprofiles.json", json.dumps(profiles))
         archive.writestr("misc/GameOptions.json", json.dumps(options))
 
@@ -39,3 +39,5 @@ def test_summarizes_game_data_assets_and_profiles_without_extraction(tmp_path):
     assert report["configuration"]["gameprofiles"]["gpu_profiles"][0]["fps_gameplay"] == 17
     assert report["configuration"]["game_options"]["profile_names"] == ["CPU"]
     assert report["extraction_performed"] is False
+    assert report["format_fingerprints"][".bclara"]["samples"][0]["prefix_hex"].startswith("aa 1a 0c 00")
+    assert report["format_fingerprints"][".sbsbin"]["samples"][0]["prefix_hex"].startswith("b1 53 53 42")
