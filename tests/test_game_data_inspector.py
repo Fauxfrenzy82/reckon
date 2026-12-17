@@ -1,0 +1,41 @@
+import json
+import zipfile
+
+from reckon.game_data_inspector import inspect_game_data
+
+
+def test_summarizes_game_data_assets_and_profiles_without_extraction(tmp_path):
+    path = tmp_path / "data01.zip"
+    profiles = {
+        "CPU_PROFILE": {
+            "CPU_0": {"useQualityPhysics": 0, "useTrafficCars": 0, "processors": []}
+        },
+        "GPU_PROFILE": {
+            "GPU_0": {
+                "GFXOption": "GFX_0",
+                "fpsLimitMenu": 30,
+                "fpsLimitNonMenu": 17,
+                "renderers": [{"n": "Adreno 200"}],
+                "useDof": 0,
+            }
+        },
+        "MEM_PROFILE": {"MEM_0": {}},
+    }
+    options = {"header": {"file_version": 2}, "profiles": {"CPU": {"defaults": []}}}
+    with zipfile.ZipFile(path, "w") as archive:
+        archive.writestr("levels/nevada.bclara", b"level")
+        archive.writestr("levels/italy.bclara", b"level")
+        archive.writestr("models/car_test.pig", b"model")
+        archive.writestr("models/road.pig", b"model")
+        archive.writestr("textures/road.sbsbin", b"texture")
+        archive.writestr("gameprofiles/gameprofiles.json", json.dumps(profiles))
+        archive.writestr("misc/GameOptions.json", json.dumps(options))
+
+    report = inspect_game_data(path)
+    assert report["levels"] == ["levels/italy.bclara", "levels/nevada.bclara"]
+    assert report["model_asset_count"] == 2
+    assert report["vehicle_model_count"] == 1
+    assert report["configuration"]["gameprofiles"]["cpu_profiles"][0]["quality_physics"] == 0
+    assert report["configuration"]["gameprofiles"]["gpu_profiles"][0]["fps_gameplay"] == 17
+    assert report["configuration"]["game_options"]["profile_names"] == ["CPU"]
+    assert report["extraction_performed"] is False
