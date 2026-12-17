@@ -66,7 +66,7 @@ jobs:
           RECKON_TARGET_PACKAGE: ${{ inputs.target_package }}
         run: |
           if [ -n "$RECKON_TARGET_PACKAGE" ]; then
-            recon discover-remote "$RECKON_TARGET_PACKAGE" --apkcombo-slug asphalt-nitro > discovery-results/remote-sources.json
+            recon discover-remote "$RECKON_TARGET_PACKAGE" --apkcombo-slug asphalt-nitro --archive-query "Asphalt Nitro" > discovery-results/remote-sources.json
           fi
       - name: Install pinned Packrat adapter
         if: ${{ inputs.run_packrat && inputs.target_package != '' }}
