@@ -29,10 +29,14 @@ jobs:
           run-id: ${{ inputs.artifact_run_id || '50010784608' }}
           github-token: ${{ github.token }}
           path: ./artifacts/asphalt-nitro-1.8.0a
-      - name: Set up Android verification tools
-        uses: android-actions/setup-android@v3
       - name: Install Android build tools
-        run: sdkmanager "build-tools;36.0.0"
+        shell: bash
+        run: |
+          set -euo pipefail
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
+          yes | "$SDK_ROOT/cmdline-tools/16.0/bin/sdkmanager" --licenses
+          "$SDK_ROOT/cmdline-tools/16.0/bin/sdkmanager" "build-tools;36.0.0"
       - name: Verify package identity and Gameloft signature
         shell: bash
         run: |
