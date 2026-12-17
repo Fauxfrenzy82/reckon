@@ -143,6 +143,55 @@ def discover_archive(
         raise typer.BadParameter(f"APKMirror page discovery failed: {exc}") from exc
     typer.echo(json.dumps([item.as_dict() for item in results], indent=2))
 
+
+@app.command()
+def hunt(
+    query: str = typer.Argument(..., help="Application name, package ID or developer keyword."),
+    limit: int = typer.Option(20, min=1, max=100, help="Maximum results per source family."),
+) -> None:
+    """Run a bounded multi-source discovery sweep and preserve per-source failures."""
+    report: dict[str, object] = {
+        "query": query,
+        "source_results": {},
+        "source_errors": {},
+        "acquisition_performed": False,
+    }
+
+    try:
+        report["source_results"]["signed_repositories"] = [
+            item.as_dict() for item in discover_fdroid(query=query, limit=limit * 10)
+        ]
+    except Exception as exc:
+        report["source_errors"]["signed_repositories"] = str(exc)
+
+    try:
+        repositories = search_repositories(query, min(limit, 30))
+        github_results = []
+        for repository in repositories[: min(limit, 10)]:
+            owner, name = repository["repository"].split("/", 1)
+            try:
+                assets = discover_github_repository(owner, name, 20)
+                github_results.extend(item.as_dict() for item in assets)
+            except Exception as exc:
+                report["source_errors"][f"github:{repository['repository']}"] = str(exc)
+        report["source_results"]["github_repositories"] = repositories
+        report["source_results"]["github_release_assets"] = github_results
+    except Exception as exc:
+        report["source_errors"]["github_search"] = str(exc)
+
+    try:
+        report["source_results"]["apkmirror_listings"] = [
+            item.as_dict() for item in discover_apkmirror(query, min(limit, 30))
+        ]
+    except Exception as exc:
+        report["source_errors"]["apkmirror"] = str(exc)
+
+    report["sources_with_results"] = [
+        name for name, values in report["source_results"].items() if values
+    ]
+    typer.echo(json.dumps(report, indent=2))
+
+
 @app.command()
 def inspect(
     apk: Path = typer.Argument(
