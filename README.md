@@ -5,15 +5,16 @@
 ## Current capabilities
 
 - Local APK fingerprinting and safe ZIP-container inspection (`recon inspect`).
-- Official F-Droid catalogue discovery from its signed repository index (`recon discover`).
-- Exact-version APK acquisition from the official F-Droid HTTPS repository (`recon acquire`).
+- Official F-Droid main-catalogue discovery using signed repository metadata.
+- Historical F-Droid archive discovery using independently verified signed metadata.
+- Exact-version APK acquisition from the official F-Droid HTTPS host.
 - Pinned F-Droid index signer verification and APK SHA-256 verification before accepting a download.
-- Scheduled discovery through GitHub Actions every six hours; JSON results are retained as workflow artifacts for 14 days.
+- Scheduled GitHub Actions discovery every six hours; the workflow acquires the latest version of one configured package and retains outputs as artifacts for 14 days.
 - FastAPI liveness/readiness endpoints.
 
 ## Install
 
-Python 3.11+ is required. The F-Droid-maintained `fdroidserver` library verifies the repository index signature.
+Python 3.11+ is required. The F-Droid-maintained `fdroidserver` library verifies repository index signatures.
 
 ```bash
 python -m pip install -e ".[dev]"
@@ -27,6 +28,8 @@ recon discover --limit 5000
 recon discover --query firefox --limit 100
 ```
 
+Discovery includes both the current F-Droid repository and its historical archive.
+
 ## Acquire an exact version
 
 Use a package ID and version code returned by discovery:
@@ -35,8 +38,14 @@ Use a package ID and version code returned by discovery:
 recon acquire org.mozilla.firefox 123456 --output ./artifacts
 ```
 
+Or acquire the highest indexed version:
+
+```bash
+recon acquire-latest org.mozilla.firefox --output ./artifacts
+```
+
 Acquisition refuses unverified metadata, non-HTTPS or non-F-Droid hosts, oversized downloads,
-and SHA-256 mismatches. APKs are not executed.
+redirects, and SHA-256 mismatches. APKs are not executed.
 
 ## Existing local inspection
 
@@ -46,16 +55,16 @@ recon inspect ./authorized-app.apk --output ./case
 
 ## Automation
 
-GitHub Actions performs metadata discovery every six hours and on manual dispatch. The JSON
-catalogue result is uploaded as a workflow artifact for 14 days. The scheduled job does not
-download every APK or run reverse engineering.
+GitHub Actions performs discovery every six hours and on manual dispatch. The scheduled job
+acquires the latest version of one configured package (currently the F-Droid client), not every
+APK in the catalogue. Discovery JSON and the acquired APK are uploaded as a workflow artifact.
 
 ## Honest scope
 
-This milestone makes discovery and controlled acquisition source-driven. It does not yet provide
-broad internet crawling, APKMirror scraping, Neon-backed catalogue persistence, continuous
-unattended APK downloads, JADX/Apktool/Ghidra integration, or automatic reconstruction. Each
-additional source must have its own independently verifiable trust, licensing, redirect and
-rate-limit policy.
+Reckon can autonomously discover and acquire from F-Droid's current and historical catalogues.
+It is not yet a general-purpose internet crawler and does not yet integrate APKMirror, Play Store
+account access, arbitrary developer websites, Neon persistence, JADX/Apktool/Ghidra, or automatic
+reconstruction. New sources must be separate adapters with independently verifiable trust,
+licensing, redirect and rate-limit policies.
 
-See [docs/DISCOVERY.md](docs/DISCOVERY.md) for the trust model and implementation details.
+See [docs/DISCOVERY.md](docs/DISCOVERY.md) for details.
