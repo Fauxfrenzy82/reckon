@@ -177,6 +177,39 @@ jobs:
           )
           print(f"Redacted {redacted} embedded SDK/client configuration values.")
           PY
+      - name: Inspect DEX class table and installer JNI references
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK="artifacts/asphalt-nitro-1.8.0a/asphalt-nitro-1.8.0a-18001.apk"
+          ANALYZER="$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer"
+          "$ANALYZER" dex packages --defined-only "$APK" \
+            > reports/asphalt-nitro-1.8.0a/dex-defined-classes.txt
+          python - <<'PY'
+          import json, pathlib
+          path = pathlib.Path("reports/asphalt-nitro-1.8.0a/dex-defined-classes.txt")
+          lines = path.read_text(errors="replace").splitlines()
+          targets = [
+              "com.gameloft.android.ANMP.GloftAGHM.MainActivity",
+              "com.gameloft.android.ANMP.GloftAGHM.FrameworkApplication",
+              "com.gameloft.android.ANMP.GloftAGHM.PackageUtils.JNIBridge",
+              "com.gameloft.android.ANMP.GloftAGHM.installer.GameInstaller",
+              "com.gameloft.android.ANMP.GloftAGHM.installer.GDRMPolicy",
+          ]
+          result = {
+              "defined_class_rows": sum(line.startswith("C ") for line in lines),
+              "targets": {
+                  name: {
+                      "defined_in_dex": any(name in line for line in lines),
+                      "matching_rows": [line for line in lines if name in line][:10],
+                  }
+                  for name in targets
+              },
+          }
+          pathlib.Path("reports/asphalt-nitro-1.8.0a/dex-class-existence.json").write_text(
+              json.dumps(result, indent=2)
+          )
+          PY
       - name: Preserve first-pass structural evidence
         uses: actions/upload-artifact@v4
         with:
