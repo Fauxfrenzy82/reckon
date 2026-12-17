@@ -1,16 +1,7 @@
 name: Scheduled APK discovery and acquisition
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - "src/reckon/discovery/**"
-      - "src/reckon/acquisition.py"
-      - "src/reckon/cli.py"
-      - "pyproject.toml"
-      - ".github/workflows/discovery.yml"
-  schedule:
-    - cron: "23 */6 * * *"
+  # Deliberately manual-only after the Asphalt benchmark catalogue was established.
   workflow_dispatch:
     inputs:
       query:
@@ -20,7 +11,7 @@ on:
       acquire_package:
         description: Exact F-Droid package ID to acquire (blank disables acquisition)
         required: false
-        default: "org.fdroid.fdroid"
+        default: ""
         type: string
 
 permissions:
@@ -46,10 +37,10 @@ jobs:
           cache: pip
       - name: Install Reckon
         run: python -m pip install -e ".[discovery]"
-      - name: Verify catalogues, discover versions and acquire configured APK
+      - name: Verify catalogues and optional acquisition
         env:
           RECKON_QUERY: ${{ inputs.query }}
-          RECKON_ACQUIRE_PACKAGE: ${{ inputs.acquire_package || 'org.fdroid.fdroid' }}
+          RECKON_ACQUIRE_PACKAGE: ${{ inputs.acquire_package }}
         run: |
           mkdir -p discovery-results artifacts
           args=(--limit 250000)
@@ -58,18 +49,17 @@ jobs:
           elif [ -n "$RECKON_ACQUIRE_PACKAGE" ]; then
             args+=(--acquire-package "$RECKON_ACQUIRE_PACKAGE" --output ./artifacts)
           fi
-          recon discover "${args[@]}" > discovery-results/fdroid.json
-      - name: Run cross-source discovery sweep
+          recon discover "${args[@]}" > discovery-results/catalogue.json
+      - name: Optional cross-source discovery
+        if: ${{ inputs.query != '' }}
         env:
-          RECKON_HUNT_QUERY: ${{ inputs.query || 'Asphalt Nitro' }}
-        run: |
-          recon hunt "$RECKON_HUNT_QUERY" > discovery-results/cross-source.json
+          RECKON_HUNT_QUERY: ${{ inputs.query }}
+        run: recon hunt "$RECKON_HUNT_QUERY" > discovery-results/cross-source.json
       - uses: actions/upload-artifact@v4
         with:
-          name: reckon-discovery-and-apk-${{ github.run_id }}
+          name: reckon-discovery-${{ github.run_id }}
           path: |
-            discovery-results/fdroid.json
-            discovery-results/cross-source.json
+            discovery-results/*.json
             artifacts/*.apk
-          if-no-files-found: error
+          if-no-files-found: warn
           retention-days: 14
