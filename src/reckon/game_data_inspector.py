@@ -258,6 +258,13 @@ def inspect_game_data(path: str | Path) -> dict[str, Any]:
                 "samples": samples,
             }
 
+        def signature_matches(extension: str, expected_prefix: str) -> bool:
+            samples = format_samples.get(extension, {}).get("samples", [])
+            return bool(
+                samples
+                and samples[0].get("prefix_hex", "").startswith(expected_prefix)
+            )
+
         digest = hashlib.sha256()
         with source.open("rb") as stream:
             for chunk in iter(lambda: stream.read(1024 * 1024), b""):
@@ -299,37 +306,37 @@ def inspect_game_data(path: str | Path) -> dict[str, Any]:
                     "classification": "gameloft_clara_binary_scene",
                     "confidence": "high",
                     "parser_status": "fingerprinted_not_decoded",
-                    "signature_matches": format_samples.get(".bclara", {}).get("samples", [{}])[0].get("prefix_hex", "").startswith("aa 1a 0c 00"),
+                    "signature_matches": signature_matches(".bclara", "aa 1a 0c 00"),
                 },
                 ".blibclara": {
                     "classification": "gameloft_clara_binary_library",
                     "confidence": "high",
                     "parser_status": "fingerprinted_not_decoded",
-                    "signature_matches": format_samples.get(".blibclara", {}).get("samples", [{}])[0].get("prefix_hex", "").startswith("aa 1a 0c 00"),
+                    "signature_matches": signature_matches(".blibclara", "aa 1a 0c 00"),
                 },
                 ".sbsbin": {
                     "classification": "substance_sbsbin_linked_binary",
                     "confidence": "high",
                     "parser_status": "fingerprinted_not_decoded",
-                    "signature_matches": format_samples.get(".sbsbin", {}).get("samples", [{}])[0].get("prefix_hex", "").startswith("b1 53 53 42"),
+                    "signature_matches": signature_matches(".sbsbin", "b1 53 53 42"),
                 },
                 ".mpc": {
                     "classification": "musepack_sv8_audio",
                     "confidence": "high",
                     "parser_status": "header_identified",
-                    "signature_matches": format_samples.get(".mpc", {}).get("samples", [{}])[0].get("prefix_hex", "").startswith("4d 50 43 4b 53 48"),
+                    "signature_matches": signature_matches(".mpc", "4d 50 43 4b 53 48"),
                 },
                 ".shapedef": {
                     "classification": "xml_collision_shape_definitions",
                     "confidence": "verified",
                     "parser_status": "xml_parser_implemented",
-                    "signature_matches": format_samples.get(".shapedef", {}).get("samples", [{}])[0].get("prefix_hex", "").startswith("3c 64 65 66 3e"),
+                    "signature_matches": signature_matches(".shapedef", "3c 64 65 66 3e"),
                 },
                 ".ogg": {
                     "classification": "ogg_container",
                     "confidence": "high",
                     "parser_status": "standard_container",
-                    "signature_matches": format_samples.get(".ogg", {}).get("samples", [{}])[0].get("prefix_hex", "").startswith("4f 67 67 53"),
+                    "signature_matches": signature_matches(".ogg", "4f 67 67 53"),
                 },
                 ".bgin": {
                     "classification": "unknown_gui_binary",
