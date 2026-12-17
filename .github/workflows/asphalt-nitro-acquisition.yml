@@ -11,7 +11,7 @@ on:
       - ".github/workflows/asphalt-nitro-acquisition.yml"
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: asphalt-nitro-baseline
@@ -20,7 +20,7 @@ concurrency:
 jobs:
   acquire:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -31,12 +31,75 @@ jobs:
         run: python -m pip install -e .
       - name: Acquire pinned Nitro release
         run: recon acquire-asphalt-nitro --output ./artifacts/asphalt-nitro-1.8.0a
+      - name: Set up Android verification tools
+        uses: android-actions/setup-android@v3
+      - name: Install Android build tools
+        run: sdkmanager "build-tools;36.0.0"
+      - name: Verify package identity and Gameloft signature
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK="./artifacts/asphalt-nitro-1.8.0a/asphalt-nitro-1.8.0a-18001.apk"
+          AAPT="$ANDROID_HOME/build-tools/36.0.0/aapt"
+          APKSIGNER="$ANDROID_HOME/build-tools/36.0.0/apksigner"
+          "$AAPT" dump badging "$APK" > ./artifacts/asphalt-nitro-1.8.0a/badging.txt
+          grep -F "package: name='com.gameloft.android.ANMP.GloftAGHM' versionCode='18001' versionName='1.8.0a'" ./artifacts/asphalt-nitro-1.8.0a/badging.txt
+          "$APKSIGNER" verify --verbose --print-certs "$APK" > ./artifacts/asphalt-nitro-1.8.0a/signature.txt
+          grep -Eiq "certificate SHA-1 digest: ebb8a6588f7289488f8d30d11dc020bc8d4cfb0c" ./artifacts/asphalt-nitro-1.8.0a/signature.txt
+          python - <<'PY'
+          import hashlib, json, pathlib, re
+          root = pathlib.Path("./artifacts/asphalt-nitro-1.8.0a")
+          apk = root / "asphalt-nitro-1.8.0a-18001.apk"
+          cert = (root / "signature.txt").read_text()
+          badging = (root / "badging.txt").read_text()
+          report = {
+              "package_id": "com.gameloft.android.ANMP.GloftAGHM",
+              "version_name": "1.8.0a",
+              "version_code": 18001,
+              "size_bytes": apk.stat().st_size,
+              "md5": hashlib.md5(apk.read_bytes(), usedforsecurity=False).hexdigest(),
+              "sha256": hashlib.sha256(apk.read_bytes()).hexdigest(),
+              "package_identity_verified": "versionCode='18001' versionName='1.8.0a'" in badging,
+              "signer_sha1": re.search(r"certificate SHA-1 digest: ([0-9a-fA-F]+)", cert, re.I).group(1).lower(),
+              "signer_sha1_expected": "ebb8a6588f7289488f8d30d11dc020bc8d4cfb0c",
+              "signature_verified": True,
+              "source_md5_expected": "afdf384f7f4d7b36dc85ea689c20bc29",
+          }
+          report["source_md5_verified"] = report["md5"] == report["source_md5_expected"]
+          report["signer_verified"] = report["signer_sha1"] == report["signer_sha1_expected"]
+          if not all(report[k] for k in ("package_identity_verified", "source_md5_verified", "signer_verified")):
+              raise SystemExit("Independent APK verification failed")
+          (root / "verification.json").write_text(json.dumps(report, indent=2))
+          PY
       - name: Preserve downloaded binary and provenance
         uses: actions/upload-artifact@v4
         with:
           name: asphalt-nitro-1.8.0a-18001
           path: |
             artifacts/asphalt-nitro-1.8.0a/*.apk
-            artifacts/asphalt-nitro-1.8.0a/acquisition.json
+            artifacts/asphalt-nitro-1.8.0a/*.json
+            artifacts/asphalt-nitro-1.8.0a/*.txt
           if-no-files-found: error
-          retention-days: 30
+          retention-days: 90
+      - name: Publish permanent baseline release asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          TAG="baseline-asphalt-nitro-1.8.0a"
+          APK="./artifacts/asphalt-nitro-1.8.0a/asphalt-nitro-1.8.0a-18001.apk"
+          VERIFY="./artifacts/asphalt-nitro-1.8.0a/verification.json"
+          NOTES="./artifacts/asphalt-nitro-1.8.0a/release-notes.md"
+          printf '%s\n' \
+            "Pinned original Asphalt Nitro baseline: 1.8.0a (18001)." \
+            "Package: com.gameloft.android.ANMP.GloftAGHM" \
+            "The APK is published only after package identity, source MD5, and Gameloft signer checks pass." \
+            "See verification.json for computed hashes and certificate evidence." > "$NOTES"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$APK" "$VERIFY" "$NOTES" --clobber
+          else
+            gh release create "$TAG" "$APK" "$VERIFY" "$NOTES" \
+              --title "Asphalt Nitro 1.8.0a — verified baseline" \
+              --notes "Original delisted Asphalt Nitro baseline. Verified package identity, MD5, and signing certificate."
+          fi
