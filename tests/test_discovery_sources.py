@@ -62,3 +62,45 @@ def test_apkmirror_discovery_refuses_non_success_or_protection(monkeypatch):
     import pytest
     with pytest.raises(RuntimeError, match="declined automated catalogue access"):
         discover_apkmirror("Asphalt Nitro")
+
+
+def test_signed_catalogue_source_outage_does_not_discard_healthy_sources(
+    monkeypatch, tmp_path
+):
+    from reckon.discovery import fdroid
+
+    def download_index(_session, repo_url):
+        if "apt.izzysoft.de" in repo_url:
+            raise ConnectionError("repository unavailable")
+        return tmp_path / "signed-index.jar"
+
+    index_data = {
+        "apps": [{"packageName": "org.example.app", "name": "Example"}],
+        "packages": {
+            "org.example.app": [{
+                "apkName": "org.example.app.apk",
+                "hash": "a" * 64,
+                "versionName": "1.0",
+                "versionCode": 1,
+            }]
+        },
+    }
+    monkeypatch.setattr(fdroid, "_download_index", download_index)
+    monkeypatch.setattr(fdroid, "_read_verified_index", lambda *_: index_data)
+    errors = {}
+    results = fdroid.discover(query="example", source_errors=errors)
+    assert results
+    assert "izzyondroid" in errors
+    assert any(item.source_id == "fdroid-official" for item in results)
+
+
+def test_all_signed_catalogue_sources_unavailable_is_explicit(monkeypatch):
+    from reckon.discovery import fdroid
+
+    def fail(*_args, **_kwargs):
+        raise ConnectionError("offline")
+
+    monkeypatch.setattr(fdroid, "_download_index", fail)
+    import pytest
+    with pytest.raises(RuntimeError, match="All signed catalogue sources failed"):
+        fdroid.discover(query="example")
