@@ -79,6 +79,7 @@ jobs:
           chmod +x /opt/jadx/bin/jadx
           /opt/jadx/bin/jadx --version
       - name: Decompile DEX to reviewable Java source
+        continue-on-error: true
         env:
           JAVA_OPTS: -Xmx4g
         run: |
