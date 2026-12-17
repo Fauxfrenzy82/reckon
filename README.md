@@ -4,7 +4,7 @@
 
 ## Implemented
 
-- Local APK fingerprinting, safe APK static inventory (`recon analyze-apk`) and non-executing ZIP-container inspection (`recon inspect`).
+- Local APK fingerprinting, safe APK static inventory (`recon analyze-apk`), structured game-data inspection (`recon inspect-game-data`) and non-executing ZIP-container inspection (`recon inspect`).
 - Signed-index discovery across F-Droid main, F-Droid archive and IzzyOnDroid.
 - Exact-version acquisition from those signed repositories, with pinned index signer and SHA-256 verification.
 - Public GitHub release metadata, APKMirror and APKCombo exact-package metadata discovery; optional Packrat CLI acquisition adapter.
@@ -56,7 +56,7 @@ recon inspect-bundle ./game.xapk --output ./case
 recon acquire-device com.example.game --output ./artifacts/device
 ```
 
-Inspection hashes and inventories the APK container without executing it. `inspect-bundle` inventories XAPK/APKM/APKS/OBB/ZIP containers without extracting members. `acquire-device` pulls installed APK splits and accessible shared OBB files from an authorized, ADB-connected Android device; it does not access private app data. This is optional and not required for remote acquisition. `analyze-apk` inventories DEX headers, native ELF architectures, asset/engine hints, archive composition and large files without executing or extracting the APK. The Asphalt benchmark workflow additionally uses Android `apkanalyzer` and pinned JADX 1.5.7 to produce a reviewable static-analysis dossier. JADX output is best-effort reconstructed Java, not original source; native-library analysis and runtime instrumentation remain separate stages.
+Inspection hashes and inventories the APK container without executing it. `inspect-bundle` inventories XAPK/APKM/APKS/OBB/ZIP containers without extracting members. `acquire-device` pulls installed APK splits and accessible shared OBB files from an authorized, ADB-connected Android device; it does not access private app data. This is optional and not required for remote acquisition. `analyze-apk` inventories DEX headers, native ELF architectures, asset/engine hints, archive composition and large files without executing or extracting the APK. `inspect-game-data` inventories track files, vehicle models, custom asset formats, graphics profiles and CPU/GPU device tiers inside an embedded game-data ZIP without extracting its members. The Asphalt benchmark workflow additionally uses Android `apkanalyzer` and pinned JADX 1.5.7 to produce a reviewable static-analysis dossier. JADX output is best-effort reconstructed Java, not original source; native-library analysis and runtime instrumentation remain separate stages.
 
 ## Asphalt benchmark
 
@@ -82,3 +82,6 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and [docs/DISCOVERY.md](docs/DI
 ## Asphalt Nitro static analysis
 
 The dedicated `Analyze Asphalt Nitro baseline` workflow downloads the immutable verified release asset, checks its SHA-256 before analysis, inventories the APK with Reckon, extracts Android package metadata with the official SDK `apkanalyzer`, and decompiles DEX with pinned JADX 1.5.7. It uploads a 90-day analysis dossier as a workflow artifact. The workflow does not execute the game. See [Android command-line tools](https://developer.android.com/tools) and [JADX releases](https://github.com/skylot/jadx/releases).
+
+
+The Nitro benchmark also performs targeted ARM64 native-library analysis with `readelf`, exported-symbol inventory and string indicators. A separate Ghidra headless workflow imports only the pinned ARM64 core engine library for function inventory and decompiler validation. These passes are static and never execute the game.
