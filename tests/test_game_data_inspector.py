@@ -26,6 +26,7 @@ def test_summarizes_game_data_assets_and_profiles_without_extraction(tmp_path):
         archive.writestr("levels/nevada.bclara", b"\xaa\x1a\x0c\x00level")
         archive.writestr("levels/italy.bclara", b"level")
         archive.writestr("models/car_test.pig", b"model")
+        archive.writestr("models/car_orphan.pig", b"model")
         archive.writestr("models/road.pig", b"model")
         archive.writestr("textures/road.sbsbin", b"\xb1SSBtexture")
         shape_xml = (
@@ -40,7 +41,8 @@ def test_summarizes_game_data_assets_and_profiles_without_extraction(tmp_path):
     report = inspect_game_data(path)
     assert report["levels"] == ["levels/italy.bclara", "levels/nevada.bclara"]
     assert report["model_asset_count"] == 2
-    assert report["vehicle_model_count"] == 1
+    assert report["vehicle_model_count"] == 2
+    assert report["vehicle_models_without_collision_candidate"] == ["models/car_orphan.pig"]
     assert report["configuration"]["gameprofiles"]["cpu_profiles"][0]["quality_physics"] == 0
     assert report["configuration"]["gameprofiles"]["gpu_profiles"][0]["fps_gameplay"] == 17
     assert report["configuration"]["game_options"]["profile_names"] == ["CPU"]
