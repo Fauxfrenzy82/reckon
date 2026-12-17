@@ -39,5 +39,7 @@ def test_summarizes_game_data_assets_and_profiles_without_extraction(tmp_path):
     assert report["configuration"]["gameprofiles"]["gpu_profiles"][0]["fps_gameplay"] == 17
     assert report["configuration"]["game_options"]["profile_names"] == ["CPU"]
     assert report["extraction_performed"] is False
-    assert report["format_fingerprints"][".bclara"]["samples"][0]["prefix_hex"].startswith("aa 1a 0c 00")
-    assert report["format_fingerprints"][".sbsbin"]["samples"][0]["prefix_hex"].startswith("b1 53 53 42")
+    bclara_prefix = report["format_fingerprints"][".bclara"]["samples"][0]["prefix_hex"]
+    assert bclara_prefix.startswith("aa 1a 0c 00")
+    sbsbin_prefix = report["format_fingerprints"][".sbsbin"]["samples"][0]["prefix_hex"]
+    assert sbsbin_prefix.startswith("b1 53 53 42")
