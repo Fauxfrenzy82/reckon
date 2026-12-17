@@ -239,6 +239,18 @@
             ".mpc": "4d 50 43 4b 53 48",
             ".shapedef": "3c 64 65 66 3e",
             ".ogg": "4f 67 67 53"
+          },
+          "format_classifications": {
+            ".bclara": "gameloft_clara_binary_scene",
+            ".blibclara": "gameloft_clara_binary_library",
+            ".bgin": "unknown_gui_binary",
+            ".pig": "unknown_model_binary",
+            ".coll": "unknown_collision_binary",
+            ".anim": "unknown_animation_binary",
+            ".sbsbin": "substance_sbsbin_linked_binary",
+            ".mpc": "musepack_sv8_audio",
+            ".shapedef": "xml_collision_shape_definitions",
+            ".ogg": "ogg_container"
           }
         },
         "level_files": [
