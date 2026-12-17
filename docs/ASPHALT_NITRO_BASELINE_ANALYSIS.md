@@ -163,6 +163,14 @@ These are static host candidates only. They are not evidence of current DNS reso
 
 JADX 1.5.7 completed its pass and produced 25,572 Java source files from the APK. It reported 1,895 error lines, so the output is a partial reconstruction rather than a clean source recovery. The largest recovered package groups are third-party SDKs (Google Ads, Facebook Ads, Didomi, Tapjoy and measurement/mediation libraries). The analysis workflow now keeps source output ephemeral and preserves structural inventories only; the next pass narrows the inventory to the Gameloft application namespace and native bridge declarations.
 
+### Format identification references
+
+- Gameloft Clara/Binary Clara: [FileInfo BCLARA](https://fileinfo.com/extension/bclara) and [FileInfo BLIBCLARA](https://fileinfo.com/extension/blibclara) describe these as proprietary Clara scene/library outputs.
+- Substance SBSBIN: [Adobe Substance Player documentation](https://helpx.adobe.com/substance-3d-player/desktop/user-interface/the-user-interface.html) lists legacy SBSBIN/SBSASM support; a public Gameloft initialization log also records the runtime's SubstanceLoader loading .sbsbin materials.
+- Musepack SV8: [Mutagen's format specification](https://mutagen-specs.readthedocs.io/_/downloads/en/latest/pdf/) and the [Marcel MIME magic registry](https://github.com/rails/marcel/blob/main/lib/marcel/mime_type/definitions.rb) identify MPCKSH as the Musepack audio signature.
+
+These references identify file families, not the exact version or full internal layout used by Asphalt Nitro. Version-specific decoding still needs binary validation.
+
 ## 5. Immediate research priorities
 
 1. **Decode the custom asset formats.** Start with .bclara, .blibclara, .pig, .sbsbin and .bgin; establish magic bytes, version fields, endianness, compression, indexes and cross-references before writing converters.
