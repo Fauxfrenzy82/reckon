@@ -103,7 +103,7 @@ The vendored Clara v12 parser successfully decoded the actual Nitro archive, not
 - Total: 10,375 level entities, zero opaque entities, zero parse failures.
 - All seven scene files and the BLIBCLARA library file re-encoded byte-identically to their original bytes.
 
-The 17 libraries expose the game's data model: globals, materials, physics materials, car visuals, car chassis, car physics definitions, car definitions, car filters, cameras, FX, collectibles and obstacles. The 81 classes include Car, CarDef, CarVisual, CarPhysicsDef, CarChassisDef, RaceTrack, RacePoint, CameraFollow, Collision, Breakable, Collectible, TrafficCar, RaceObstacle, Checkpoint, Trigger and related scene entities.
+The 17 libraries expose the game's data model: globals, materials, physics materials, car visuals, car chassis, car physics definitions, car definitions, car filters, cameras, FX, collectibles and obstacles. The 81 classes include Car, CarDef, CarVisualDef, CarPhysicsDef, CarChassisDef, RaceTrack, RacePoint, CameraFollow, Collision, Breakable, Collectible, TrafficCar, RaceObstacle, Checkpoint, Trigger and related scene entities. The library contains 53 CarDef records, 53 CarPhysicsDef records, 54 CarChassisDef records, 525 CarVisualDef variants, 1,910 Material records, 64 CarFilter records and 24 BreakableDef records.
 
 The scene entity distribution is also decoded. Every track is heavily populated with Deco records; Alps has 326, Brazil 729, China 877, Iceland 614, Italy 805 and Nevada 1,315. Breakables, collisions, collectibles, paths, markers, cameras and respawn points are separately typed entities. This means the track layout can now be analyzed as structured scene data rather than opaque binary blobs.
 
