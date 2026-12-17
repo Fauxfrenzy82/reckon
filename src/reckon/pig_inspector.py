@@ -635,7 +635,6 @@ def export_pig_archive(archive_path: Path, output_dir: Path) -> dict[str, Any]:
         materials: list[dict[str, Any]] = []
         images: list[dict[str, Any]] = []
         texture_assets: list[dict[str, Any]] = []
-        image_indices: dict[str, int] = {}
         texture_indices: dict[str, int] = {}
         material_indices: dict[tuple[str, tuple[str, ...]], int] = {}
         scenes: list[dict[str, Any]] = []
