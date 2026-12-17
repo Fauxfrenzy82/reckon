@@ -88,7 +88,7 @@ def acquire_asphalt_nitro_am5(output_dir: Path, timeout: int = 120) -> dict[str,
         if total < 1024 * 1024:
             raise ValueError("Downloaded response is too small to be the expected APK")
         with Path(temp_name).open("rb") as downloaded:
-            if downloaded.read(4) != b"PK\\x03\\x04":
+            if downloaded.read(4) != b"PK\x03\x04":
                 raise ValueError("Downloaded response is not a ZIP-based APK")
         actual_md5 = md5_digest.hexdigest()
         if actual_md5 != EXPECTED_MD5:
