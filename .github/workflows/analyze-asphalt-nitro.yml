@@ -93,6 +93,11 @@ jobs:
         run: |
           recon inspect-clara reports/asphalt-nitro-1.8.0a/extracted/assets/data01.zip \
             --output reports/asphalt-nitro-1.8.0a/clara-inspection
+      - name: Inspect PIG vehicle model containers
+        continue-on-error: true
+        run: |
+          recon inspect-pig-archive reports/asphalt-nitro-1.8.0a/extracted/assets/data01.zip \
+            --output reports/asphalt-nitro-1.8.0a/pig-inspection
       - name: Probe embedded Musepack and Ogg audio
         shell: bash
         run: |
@@ -488,6 +493,7 @@ jobs:
               "- dex-class-existence.json, java-bridge-call-map.json: installer/DRM presence and Java-to-native call map.",
               "- data01-inspection/: embedded game-data and collision-shape inventory.",
               "- clara-inspection/: Clara v12 BCLARA/BLIBCLARA parsing and round-trip evidence.",
+              "- pig-inspection/: PIG model hierarchy, LOD, mesh, material and texture inventory.",
               "- native-analysis/: ELF headers, dynamic symbols and filtered native string indicators.",
               "- audio-format-inventory.json: FFprobe results for every embedded .mpc and .ogg file.",
               "- decompiled-code-inventory.json: Gameloft class/method inventory and decompiler error summary.",
