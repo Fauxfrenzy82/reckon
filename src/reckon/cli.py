@@ -25,7 +25,9 @@ from .am5_acquisition import acquire_asphalt_nitro_am5
 from .static_analysis import StaticAnalysisError, write_report
 from .game_data_inspector import GameDataInspectionError, inspect_game_data
 from .clara_inspector import ClaraInspectionError, inspect_clara_archive
-from .pig_inspector import PigFormatError, inspect_pig_archive
+from .pig_inspector import (
+    PigFormatError, inspect_pig_archive, inspect_pig_geometry_archive,
+)
 
 app = typer.Typer(no_args_is_help=True, help="Reckon Android research lab.")
 
@@ -363,6 +365,33 @@ def inspect_pig_archive_command(
     target.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     typer.echo(json.dumps({"report": str(target), "inspection": report}, indent=2))
     if report["parse_failure_count"] or not report["pig_file_count"]:
+        raise typer.Exit(code=1)
+
+
+@app.command("decode-pig-geometry")
+def decode_pig_geometry_command(
+    archive: Path = typer.Argument(
+        ..., exists=True, readable=True, help="Embedded game-data ZIP archive."
+    ),
+    output: Path = typer.Option(
+        Path("./case"), "--output", "-o", help="Directory for decoded geometry evidence."
+    ),
+) -> None:
+    """Decode PIG vertex streams and validate every mesh index buffer."""
+    try:
+        report = inspect_pig_geometry_archive(archive)
+    except (PigFormatError, OSError, ValueError) as exc:
+        raise typer.BadParameter(str(exc)) from exc
+    output.mkdir(parents=True, exist_ok=True)
+    target = output / f"{archive.name}.pig-geometry.json"
+    target.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+    typer.echo(json.dumps({
+        "report": str(target),
+        "geometry_decode": report["geometry_decode"],
+        "models": report["pig_file_count"],
+        "parse_failures": report["parse_failure_count"],
+    }, indent=2))
+    if report["geometry_decode"]["status"] != "complete":
         raise typer.Exit(code=1)
 
 
