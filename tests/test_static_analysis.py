@@ -48,3 +48,28 @@ def test_write_report(tmp_path):
     saved = tmp_path / "reports" / f"{report['sha256']}.static-analysis.json"
     assert saved.exists()
     assert json.loads(saved.read_text())["sha256"] == report["sha256"]
+
+
+def test_inspects_nested_game_data_zip_without_extracting(tmp_path):
+    import io
+
+    nested_bytes = io.BytesIO()
+    with zipfile.ZipFile(nested_bytes, "w") as nested:
+        nested.writestr("cars/car_001.mesh", b"mesh-data")
+        nested.writestr("textures/vehicle_001.ktx", b"texture-data")
+        nested.writestr("audio/engine.ogg", b"audio-data")
+
+    apk = tmp_path / "nested.apk"
+    with zipfile.ZipFile(apk, "w") as archive:
+        archive.writestr("assets/data01.zip", nested_bytes.getvalue())
+
+    report = analyze_apk(apk)
+    nested = report["nested_archives"][0]
+    assert nested["valid_zip"] is True
+    assert nested["entry_count"] == 3
+    assert nested["extension_counts"] == {
+        ".ktx": 1,
+        ".mesh": 1,
+        ".ogg": 1,
+    }
+    assert report["extraction_performed"] is False
