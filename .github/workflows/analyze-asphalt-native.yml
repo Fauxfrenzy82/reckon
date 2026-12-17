@@ -1,0 +1,98 @@
+name: Analyze Asphalt Nitro native engine
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "scripts/ghidra/ExportFunctionInventory.java"
+      - ".github/workflows/analyze-asphalt-native.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: asphalt-nitro-ghidra
+  cancel-in-progress: true
+
+jobs:
+  ghidra:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "25"
+      - name: Download verified Nitro baseline
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts reports/asphalt-nitro-native
+          curl --fail --location --retry 3 \
+            "https://github.com/Fauxfrenzy82/reckon/releases/download/baseline-asphalt-nitro-1.8.0a/asphalt-nitro-1.8.0a-18001.apk" \
+            -o artifacts/asphalt-nitro-1.8.0a-18001.apk
+          echo "fa49bb458d9991a52e5b05126b925be63dfe21a97e359f9d99212a4405131561  artifacts/asphalt-nitro-1.8.0a-18001.apk" | sha256sum --check
+      - name: Extract only the ARM64 core engine library
+        run: |
+          python - <<'PY'
+          import pathlib, zipfile
+          apk = pathlib.Path("artifacts/asphalt-nitro-1.8.0a-18001.apk")
+          target = pathlib.Path("reports/asphalt-nitro-native/libasphaltnitro.so")
+          with zipfile.ZipFile(apk) as archive:
+              name = "lib/arm64-v8a/libasphaltnitro.so"
+              with archive.open(name) as src, target.open("wb") as dst:
+                  while chunk := src.read(1024 * 1024):
+                      dst.write(chunk)
+          PY
+      - name: Download and verify official Ghidra 12.2
+        run: |
+          set -euo pipefail
+          curl --fail --location --retry 3 \
+            "https://github.com/NationalSecurityAgency/ghidra/releases/download/Ghidra_12.2_build/ghidra_12.2_PUBLIC_20261016.zip" \
+            -o /tmp/ghidra.zip
+          echo "2c2cd776db3c1f6a097ba418922378ac3649cadd5e844a6f5f088ae628a7be67  /tmp/ghidra.zip" | sha256sum --check
+          mkdir -p /opt/ghidra
+          unzip -q /tmp/ghidra.zip -d /opt/ghidra
+          GHIDRA_HOME="$(find /opt/ghidra -mindepth 1 -maxdepth 1 -type d -name 'ghidra_*' | head -n 1)"
+          echo "GHIDRA_HOME=$GHIDRA_HOME" >> "$GITHUB_ENV"
+          "$GHIDRA_HOME/support/analyzeHeadless" -version || true
+      - name: Analyze core engine with Ghidra headless
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/ghidra-project
+          "$GHIDRA_HOME/support/analyzeHeadless" \
+            /tmp/ghidra-project NitroNative \
+            -import reports/asphalt-nitro-native/libasphaltnitro.so \
+            -scriptPath scripts/ghidra \
+            -postScript ExportFunctionInventory.java \
+              "$GITHUB_WORKSPACE/reports/asphalt-nitro-native/function-inventory.tsv" \
+            -analysisTimeoutPerFile 1200 \
+            -max-cpu 2 \
+            -deleteProject \
+            2>&1 | tee reports/asphalt-nitro-native/ghidra.log
+      - name: Summarize native architecture
+        run: |
+          python - <<'PY'
+          import json, pathlib
+          root = pathlib.Path("reports/asphalt-nitro-native")
+          rows = (root / "function-inventory.tsv").read_text(errors="replace").splitlines()
+          functions = [line for line in rows[1:] if line and not line.startswith("#")]
+          totals = next((line for line in rows if line.startswith("# totals")), "")
+          summary = {
+              "binary": "libasphaltnitro.so",
+              "architecture": "AArch64",
+              "function_count": len(functions),
+              "decompiler_summary": totals,
+              "analysis_mode": "Ghidra headless static analysis",
+              "execution_performed": False,
+          }
+          (root / "ghidra-summary.json").write_text(json.dumps(summary, indent=2))
+          PY
+      - name: Upload native analysis dossier
+        uses: actions/upload-artifact@v4
+        with:
+          name: asphalt-nitro-1.8.0a-ghidra-native
+          path: reports/asphalt-nitro-native/
+          if-no-files-found: error
+          retention-days: 90
