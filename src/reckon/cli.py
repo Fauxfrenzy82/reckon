@@ -443,7 +443,7 @@ def export_textures_command(
         "unsupported": report["unsupported_count"],
         "formats": report["format_counts"],
     }, indent=2))
-    if report["unsupported_count"]:
+    if not report["decoded_or_copied_count"]:
         raise typer.Exit(code=1)
 
 
