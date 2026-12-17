@@ -126,6 +126,60 @@ def analyze_apk(path: str | Path) -> dict[str, Any]:
                     "expanded_bytes": info.file_size,
                 })
 
+        nested_archives = []
+        for info in infos:
+            if not info.filename.lower().endswith(".zip") or info.file_size > 128 * 1024 * 1024:
+                continue
+            try:
+                with archive.open(info) as nested_stream:
+                    with zipfile.ZipFile(nested_stream) as nested:
+                        nested_infos = nested.infolist()
+                        nested_expanded = sum(item.file_size for item in nested_infos)
+                        if (
+                            len(nested_infos) > 100_000
+                            or nested_expanded > 2 * 1024**3
+                        ):
+                            nested_archives.append({
+                                "name": info.filename,
+                                "valid_zip": True,
+                                "entry_count": len(nested_infos),
+                                "expanded_bytes": nested_expanded,
+                                "inspection_limited": True,
+                            })
+                            continue
+                        nested_extensions: dict[str, int] = defaultdict(int)
+                        nested_largest = []
+                        for item in nested_infos:
+                            ext = PurePosixPath(item.filename).suffix.lower() or "[no-extension]"
+                            nested_extensions[ext] += 1
+                            if item.file_size >= 256 * 1024:
+                                nested_largest.append({
+                                    "name": item.filename,
+                                    "expanded_bytes": item.file_size,
+                                })
+                        nested_archives.append({
+                            "name": info.filename,
+                            "valid_zip": True,
+                            "entry_count": len(nested_infos),
+                            "expanded_bytes": nested_expanded,
+                            "extension_counts": dict(sorted(nested_extensions.items())),
+                            "largest_entries": sorted(
+                                nested_largest,
+                                key=lambda item: item["expanded_bytes"],
+                                reverse=True,
+                            )[:50],
+                            "member_names": [
+                                item.filename for item in nested_infos[:5000]
+                            ],
+                            "inspection_limited": False,
+                        })
+            except (OSError, zipfile.BadZipFile, RuntimeError):
+                nested_archives.append({
+                    "name": info.filename,
+                    "valid_zip": False,
+                    "inspection_limited": True,
+                })
+
         names = [item.filename.lower() for item in infos]
         engines = []
         if any(
@@ -161,6 +215,7 @@ def analyze_apk(path: str | Path) -> dict[str, Any]:
             "native_libraries": sorted(native_files),
             "native_architectures": sorted(native_architectures),
             "engine_hints": engines,
+            "nested_archives": nested_archives,
             "engine_asset_candidates": sorted(engine_candidates)[:5000],
             "largest_entries": sorted(
                 top_files, key=lambda item: item["expanded_bytes"], reverse=True
