@@ -1,0 +1,192 @@
+"""Structured inventory for embedded game-data archives such as data01.zip."""
+from __future__ import annotations
+
+import hashlib
+import json
+import zipfile
+from collections import Counter
+from pathlib import Path, PurePosixPath
+from typing import Any
+
+
+class GameDataInspectionError(ValueError):
+    """Raised when a game-data archive is invalid or exceeds safe limits."""
+
+
+def _read_json(archive: zipfile.ZipFile, name: str, limit: int = 2_000_000) -> Any:
+    info = archive.getinfo(name)
+    if info.file_size > limit:
+        raise GameDataInspectionError(f"Configuration JSON exceeds size limit: {name}")
+    try:
+        return json.loads(archive.read(name).decode("utf-8-sig"))
+    except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+        raise GameDataInspectionError(f"Invalid configuration JSON: {name}") from exc
+
+
+def inspect_game_data(path: str | Path) -> dict[str, Any]:
+    """Inspect asset layout and safe configuration summaries without extraction."""
+    source = Path(path).expanduser().resolve(strict=True)
+    if not source.is_file() or source.suffix.lower() != ".zip":
+        raise GameDataInspectionError("Input must be an existing .zip game-data archive.")
+
+    try:
+        archive = zipfile.ZipFile(source)
+    except (OSError, zipfile.BadZipFile) as exc:
+        raise GameDataInspectionError("Game-data input is not a readable ZIP archive.") from exc
+
+    with archive:
+        infos = archive.infolist()
+        if len(infos) > 100_000:
+            raise GameDataInspectionError("Game-data archive has too many entries.")
+        expanded = sum(item.file_size for item in infos)
+        if expanded > 2 * 1024**3:
+            raise GameDataInspectionError("Game-data archive exceeds expanded-size limit.")
+
+        names = []
+        extensions = Counter()
+        folders = Counter()
+        suspicious = []
+        for info in infos:
+            path_obj = PurePosixPath(info.filename)
+            if path_obj.is_absolute() or ".." in path_obj.parts or "\\" in info.filename:
+                suspicious.append({"name": info.filename, "reason": "unsafe_path"})
+                continue
+            if info.is_dir():
+                continue
+            names.append(info.filename)
+            ext = path_obj.suffix.lower() or "[no-extension]"
+            extensions[ext] += 1
+            folders[path_obj.parts[0] if len(path_obj.parts) > 1 else "[root]"] += 1
+            if info.compress_size == 0 and info.file_size:
+                suspicious.append({"name": info.filename, "reason": "zero_compressed_size"})
+            elif info.compress_size and info.file_size / info.compress_size > 1000:
+                suspicious.append({
+                    "name": info.filename,
+                    "reason": "extreme_compression_ratio",
+                    "ratio": round(info.file_size / info.compress_size, 2),
+                })
+
+        name_set = set(names)
+        levels = sorted(
+            name for name in names
+            if name.startswith("levels/") and name.endswith(".bclara")
+        )
+        model_files = sorted(
+            name for name in names
+            if name.startswith("models/") and name.lower().endswith(".pig")
+        )
+        vehicle_models = sorted(
+            name for name in model_files
+            if PurePosixPath(name).name.lower().startswith("car_")
+        )
+        gameprofiles = None
+        gameoptions = None
+        sns = None
+
+        if "gameprofiles/gameprofiles.json" in name_set:
+            data = _read_json(archive, "gameprofiles/gameprofiles.json")
+            gameprofiles = {
+                "profile_groups": {
+                    key: len(value) if isinstance(value, dict) else None
+                    for key, value in data.items()
+                },
+                "cpu_profiles": [],
+                "gpu_profiles": [],
+            }
+            for profile_name, values in data.get("CPU_PROFILE", {}).items():
+                gameprofiles["cpu_profiles"].append({
+                    "id": profile_name,
+                    "quality_physics": values.get("useQualityPhysics"),
+                    "traffic_cars": values.get("useTrafficCars"),
+                    "breakables": values.get("useBreakables"),
+                    "car_particles": values.get("useCarParticles"),
+                    "ai_car_sounds": values.get("useAICarSounds"),
+                    "processors": values.get("processors", []),
+                })
+            for profile_name, values in data.get("GPU_PROFILE", {}).items():
+                gameprofiles["gpu_profiles"].append({
+                    "id": profile_name,
+                    "graphics_option": values.get("GFXOption"),
+                    "fps_menu": values.get("fpsLimitMenu"),
+                    "fps_gameplay": values.get("fpsLimitNonMenu"),
+                    "renderers": [
+                        item.get("n") for item in values.get("renderers", [])
+                        if isinstance(item, dict) and item.get("n")
+                    ],
+                    "dof": values.get("useDof"),
+                    "motion_blur": values.get("useMotionBlurCarFilter"),
+                    "normal_maps": values.get("useNormalMap"),
+                    "lensflare": values.get("useLensflare"),
+                    "anti_alias_samples": values.get("numOfSamplesForAA"),
+                })
+
+        if "misc/GameOptions.json" in name_set:
+            data = _read_json(archive, "misc/GameOptions.json")
+            profiles = data.get("profiles", {})
+            gameoptions = {
+                "header": data.get("header", {}),
+                "profile_count": len(profiles),
+                "profile_names": sorted(profiles),
+                "profile_structure": {
+                    key: {
+                        "default_groups": len(value.get("defaults", [])),
+                        "selection_groups": len(value.get("selection", [])),
+                        "override_groups": len(value.get("overrides", [])),
+                        "priority_groups": len(value.get("priority", [])),
+                    }
+                    for key, value in profiles.items()
+                    if isinstance(value, dict)
+                },
+            }
+
+        if "misc/snsconfig.json" in name_set:
+            data = _read_json(archive, "misc/snsconfig.json")
+            sns = data.get("snsConfig", {})
+
+        digest = hashlib.sha256()
+        with source.open("rb") as stream:
+            for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+                digest.update(chunk)
+
+        return {
+            "schema_version": 1,
+            "archive": source.name,
+            "size_bytes": source.stat().st_size,
+            "sha256": digest.hexdigest(),
+            "entry_count": len(infos),
+            "expanded_bytes": expanded,
+            "folder_counts": dict(sorted(folders.items())),
+            "extension_counts": dict(sorted(extensions.items())),
+            "levels": levels,
+            "model_asset_count": len(model_files),
+            "vehicle_model_count": len(vehicle_models),
+            "vehicle_model_samples": [PurePosixPath(name).name for name in vehicle_models[:100]],
+            "configuration": {
+                "gameprofiles": gameprofiles,
+                "game_options": gameoptions,
+                "social_network_config": sns,
+            },
+            "suspicious_entries": suspicious,
+            "extraction_performed": False,
+            "execution_performed": False,
+            "engine_assessment": {
+                "unity_markers_found": any(
+                    name.startswith("assets/bin/data/") for name in names
+                ),
+                "unreal_markers_found": any(
+                    name.endswith((".pak", ".ucas", ".utoc")) for name in names
+                ),
+                "observed_custom_formats": sorted({
+                    PurePosixPath(name).suffix.lower()
+                    for name in names
+                    if PurePosixPath(name).suffix.lower() in {
+                        ".bclara", ".blibclara", ".pig", ".sbsbin", ".bgin",
+                        ".shapedef", ".coll", ".bgin", ".vsh", ".vxn",
+                    }
+                }),
+                "interpretation": (
+                    "The archive uses a structured, game-specific asset layout. "
+                    "Do not assign a known engine without corroborating code evidence."
+                ),
+            },
+        }
