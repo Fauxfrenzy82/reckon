@@ -66,8 +66,11 @@ def acquire_asphalt_nitro_am5(output_dir: Path, timeout: int = 120) -> dict[str,
                 headers={"User-Agent": UA},
             ) as response:
                 response.raise_for_status()
+                if any(not _is_sharepoint(item.url) for item in response.history):
+                    raise ValueError("Download redirect chain left approved SharePoint hosts")
                 if not _is_sharepoint(response.url):
                     raise ValueError("Download redirected outside approved SharePoint hosts")
+                final_download_host = urlparse(response.url).hostname
                 declared = response.headers.get("Content-Length")
                 if declared and int(declared) > MAX_BYTES:
                     raise ValueError("APK exceeds the 256 MiB safety ceiling")
@@ -81,6 +84,9 @@ def acquire_asphalt_nitro_am5(output_dir: Path, timeout: int = 120) -> dict[str,
                     stream.write(chunk)
         if total < 1024 * 1024:
             raise ValueError("Downloaded response is too small to be the expected APK")
+        with Path(temp_name).open("rb") as downloaded:
+            if downloaded.read(4) != b"PK\\x03\\x04":
+                raise ValueError("Downloaded response is not a ZIP-based APK")
         os.replace(temp_name, target)
     except Exception:
         Path(temp_name).unlink(missing_ok=True)
@@ -89,7 +95,7 @@ def acquire_asphalt_nitro_am5(output_dir: Path, timeout: int = 120) -> dict[str,
     report = {
         "source": "AM5 public archive",
         "source_page": AM5_PAGE,
-        "download_url_host": urlparse(download_url).hostname,
+        "download_url_host": final_download_host,
         "package_id_expected": PACKAGE_ID,
         "version_name_expected": VERSION_NAME,
         "version_code_expected": VERSION_CODE,
