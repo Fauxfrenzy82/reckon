@@ -127,8 +127,8 @@ def discover(
     query: str | None = None, limit: int = 200, include_archive: bool = True
 ) -> list[PackageCandidate]:
     """Discover versions from signed F-Droid main and optional historical archive indexes."""
-    if limit < 1 or limit > 5000:
-        raise ValueError("limit must be between 1 and 5000")
+    if limit < 1 or limit > 250000:
+        raise ValueError("limit must be between 1 and 250000")
     needle = (query or "").casefold()
     source_items = list(REPOSITORIES.items())
     if not include_archive:
