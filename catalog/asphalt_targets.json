@@ -298,10 +298,15 @@
         "jadx": {
           "status": "completed_best_effort",
           "version": "1.5.7",
-          "workflow_run_id": 50015351071,
-          "artifact_id": 17098325227,
+          "workflow_run_id": 50016999819,
+          "artifact_id": 17099550237,
           "java_source_files": 25572,
-          "error_lines": 1895,
+          "reported_error_count": 1895,
+          "gameloft_namespace_classes": 195,
+          "native_libraries_loaded_by_java": [
+            "asphaltnitro",
+            "generator"
+          ],
           "source_files_in_artifact": false
         },
         "vehicle_collision_candidates": {
