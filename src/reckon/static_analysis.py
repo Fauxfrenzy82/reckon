@@ -100,7 +100,8 @@ def analyze_apk(path: str | Path) -> dict[str, Any]:
             if lower.endswith(".dex"):
                 dex_files.append(name)
                 if info.file_size >= 8:
-                    header = archive.read(name)[:8]
+                    with archive.open(name) as member:
+                        header = member.read(8)
                     if header[:4] == DEX_MAGIC:
                         dex_versions[name] = header[4:7].decode("ascii", "replace")
                     else:
@@ -108,7 +109,8 @@ def analyze_apk(path: str | Path) -> dict[str, Any]:
             if lower.endswith(".so"):
                 native_files.append(name)
                 if info.file_size >= 20:
-                    arch = _elf_arch(archive.read(name)[:20])
+                    with archive.open(name) as member:
+                        arch = _elf_arch(member.read(20))
                     native_architectures.add(arch)
                     if arch == "unknown":
                         suspicious.append({"name": name, "reason": "unrecognized_elf_header"})
