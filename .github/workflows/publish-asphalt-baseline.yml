@@ -21,6 +21,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
+      - uses: actions/checkout@v4
       - name: Download previously acquired APK artifact
         uses: actions/download-artifact@v4
         with:
@@ -71,6 +72,16 @@ jobs:
               raise SystemExit("Independent APK verification failed")
           (root / "verification.json").write_text(json.dumps(report, indent=2))
           PY
+      - name: Preserve verified baseline package
+        uses: actions/upload-artifact@v4
+        with:
+          name: asphalt-nitro-1.8.0a-verified
+          path: |
+            artifacts/asphalt-nitro-1.8.0a/*.apk
+            artifacts/asphalt-nitro-1.8.0a/*.json
+            artifacts/asphalt-nitro-1.8.0a/*.txt
+          if-no-files-found: error
+          retention-days: 90
       - name: Publish permanent baseline release asset
         env:
           GH_TOKEN: ${{ github.token }}
