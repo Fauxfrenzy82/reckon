@@ -110,7 +110,10 @@ def _download(
                 stream=True,
                 timeout=(10, timeout),
                 allow_redirects=True,
-                headers={"User-Agent": UA, "Referer": APKGOLD_PAGE if source == "APK.GOLD" else AM5_DOWNLOAD_PAGE},
+                headers={
+                    "User-Agent": UA,
+                    "Referer": APKGOLD_PAGE if source == "APK.GOLD" else AM5_DOWNLOAD_PAGE,
+                },
             ) as response:
                 response.raise_for_status()
                 chain = [item.url for item in response.history] + [response.url]
