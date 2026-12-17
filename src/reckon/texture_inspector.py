@@ -130,7 +130,8 @@ def _pvr_rgba(data: bytes, source: str) -> tuple[dict[str, Any], bytes]:
 
 def _png_chunk(kind: bytes, payload: bytes) -> bytes:
     body = kind + payload
-    return struct.pack(">I", len(payload)) + body + struct.pack(">I", binascii.crc32(body) & 0xFFFFFFFF)
+    checksum = binascii.crc32(body) & 0xFFFFFFFF
+    return struct.pack(">I", len(payload)) + body + struct.pack(">I", checksum)
 
 
 def write_png(path: Path, width: int, height: int, rgba: bytes) -> None:
@@ -230,7 +231,12 @@ def export_texture_archive(archive_path: Path, output_dir: Path) -> dict[str, An
                 results.append(alpha_result)
                 continue
             base = rgba_by_source.get(base_name)
-            if base and base[0]["width"] == alpha_info["width"] and base[0]["height"] == alpha_info["height"]:
+            same_dimensions = (
+                base is not None
+                and base[0]["width"] == alpha_info["width"]
+                and base[0]["height"] == alpha_info["height"]
+            )
+            if base and same_dimensions:
                 base_rgba = bytearray(base[1])
                 alpha_values = []
                 grayscale = True
@@ -270,7 +276,11 @@ def export_texture_archive(archive_path: Path, output_dir: Path) -> dict[str, An
             })
             results.append(alpha_result)
 
-    decoded = [item for item in results if item["status"] in {"decoded", "merged_into_base", "decoded_separate_non_grayscale", "decoded_separate_no_matching_base"}]
+    decoded_statuses = {
+        "decoded", "merged_into_base", "decoded_separate_non_grayscale",
+        "decoded_separate_no_matching_base",
+    }
+    decoded = [item for item in results if item["status"] in decoded_statuses]
     formats: dict[str, int] = {}
     for item in results:
         key = item.get("pixel_format", item["status"])
