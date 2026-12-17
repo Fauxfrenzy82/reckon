@@ -22,6 +22,7 @@ from .discovery.remote_sources import (
 )
 from .models import Provenance
 from .am5_acquisition import acquire_asphalt_nitro_am5
+from .static_analysis import StaticAnalysisError, write_report
 
 app = typer.Typer(no_args_is_help=True, help="Reckon Android research lab.")
 
@@ -316,6 +317,23 @@ def acquire_device_command(
     try:
         report = acquire_installed_package(package_id, output, serial=serial, adb=adb)
     except (DeviceAcquisitionError, OSError, ValueError) as exc:
+        raise typer.BadParameter(str(exc)) from exc
+    typer.echo(json.dumps(report, indent=2))
+
+
+@app.command("analyze-apk")
+def analyze_apk_command(
+    apk: Path = typer.Argument(
+        ..., exists=True, readable=True, help="APK to inventory without executing it."
+    ),
+    output: Path = typer.Option(
+        Path("./case"), "--output", "-o", help="Directory for the static inventory JSON."
+    ),
+) -> None:
+    """Inventory DEX, native libraries, engine asset hints and archive composition."""
+    try:
+        report = write_report(apk, output)
+    except (StaticAnalysisError, OSError, ValueError) as exc:
         raise typer.BadParameter(str(exc)) from exc
     typer.echo(json.dumps(report, indent=2))
 
