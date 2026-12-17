@@ -7,7 +7,7 @@
 - Local APK fingerprinting and non-executing ZIP-container inspection (`recon inspect`).
 - Signed-index discovery across F-Droid main, F-Droid archive and IzzyOnDroid.
 - Exact-version acquisition from those signed repositories, with pinned index signer and SHA-256 verification.
-- Public GitHub release metadata discovery and APKMirror public listing discovery (metadata only).
+- Public GitHub release metadata, APKMirror and APKCombo exact-package metadata discovery; optional Packrat CLI acquisition adapter.
 - Source registry that distinguishes discovery capability from acquisition capability.
 - FastAPI liveness/readiness endpoints.
 - GitHub Actions CI for lint and tests.
@@ -32,6 +32,8 @@ recon sources
 recon search-github "android application"
 recon discover-github OWNER REPOSITORY
 recon discover-archive "Asphalt Nitro"
+recon discover-remote com.gameloft.android.ANMP.GloftAGHM --apkcombo-slug asphalt-nitro
+recon acquire-packrat com.gameloft.android.ANMP.GloftAGHM --output ./artifacts/packrat
 ```
 
 Discovery results are leads unless their metadata comes from a verified signed catalogue. GitHub release metadata and APKMirror listing pages are not treated as cryptographic trust anchors.
@@ -43,7 +45,7 @@ recon acquire org.example.app VERSION_CODE --output ./artifacts
 recon acquire-latest org.example.app --output ./artifacts
 ```
 
-Acquisition currently supports candidates from the pinned F-Droid/IzzyOnDroid signed indexes only. It refuses unverified metadata, non-HTTPS or unapproved hosts, redirects, oversized files and SHA-256 mismatches. It does not acquire arbitrary third-party APKs or access Google Play accounts. For commercial games, the intended primary route is remote acquisition using a public package provider or a reviewed Google Play downloader adapter; see [remote acquisition workflows](docs/ACQUISITION_WORKFLOWS.md). Device extraction remains an optional fallback, not a prerequisite.
+The signed-repository `acquire` commands still support only pinned F-Droid/IzzyOnDroid candidates. The separate `acquire-packrat` adapter invokes an installed Packrat CLI for free Google Play packages and marks all resulting files `downloaded_unverified` pending Reckon's own package and signer validation. It refuses unverified metadata, non-HTTPS or unapproved hosts, redirects, oversized files and SHA-256 mismatches. It does not acquire arbitrary third-party APKs or access Google Play accounts. For commercial games, the intended primary route is remote acquisition using a public package provider or a reviewed Google Play downloader adapter; see [remote acquisition workflows](docs/ACQUISITION_WORKFLOWS.md). Device extraction remains an optional fallback, not a prerequisite.
 
 ## Inspect an authorized local APK
 
@@ -57,7 +59,7 @@ Inspection hashes and inventories the APK container without executing it. `inspe
 
 ## Asphalt benchmark
 
-The three Asphalt targets are recorded in `catalog/asphalt_targets.json` as **catalogued, not acquired**. The manifest contains candidate sources and source-reported metadata only. No Asphalt binary is currently claimed to be present or verified by Reckon.
+The three Asphalt targets are recorded in `catalog/asphalt_targets.json` as **catalogued, not acquired**. The initial research baseline is the delisted Asphalt Nitro 1.8.0a (version code 18001; package `com.gameloft.android.ANMP.GloftAGHM`; final observed update August 27–28, 2024). The manifest contains candidate sources and source-reported metadata only. No Asphalt binary is currently claimed to be present or verified by Reckon.
 
 The 3.7 GB Asphalt Legends bundle is larger than the current 2 GiB signed-repository APK acquisition ceiling and is not a single ordinary APK. Bundle-aware acquisition, split-package validation and independent publisher-certificate comparison remain required before it can be promoted to verified evidence. Play Asset Delivery content may not appear in the shared OBB directory and can be downloaded on demand.
 
