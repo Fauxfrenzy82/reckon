@@ -28,6 +28,7 @@ def test_summarizes_game_data_assets_and_profiles_without_extraction(tmp_path):
         archive.writestr("models/car_test.pig", b"model")
         archive.writestr("models/road.pig", b"model")
         archive.writestr("textures/road.sbsbin", b"\xb1SSBtexture")
+        archive.writestr("collisions/car.shapedef", b'<def><shape name="box" type="box" length="4.0" width="2.0" /></def>')
         archive.writestr("gameprofiles/gameprofiles.json", json.dumps(profiles))
         archive.writestr("misc/GameOptions.json", json.dumps(options))
 
@@ -43,3 +44,6 @@ def test_summarizes_game_data_assets_and_profiles_without_extraction(tmp_path):
     assert bclara_prefix.startswith("aa 1a 0c 00")
     sbsbin_prefix = report["format_fingerprints"][".sbsbin"]["samples"][0]["prefix_hex"]
     assert sbsbin_prefix.startswith("b1 53 53 42")
+    shapes = report["shape_definitions"]
+    assert shapes["valid_xml_files"] == 1
+    assert shapes["shape_type_counts"] == {"box": 1}
