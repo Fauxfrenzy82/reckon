@@ -130,7 +130,9 @@ def decode_mesh_buffer(
         probe = cursor + vertex_count * stride
         packed = probe + 2 <= len(data) and struct.unpack_from("<h", data, probe)[0] == expected
         if packed:
-            values = struct.unpack_from("<" + "h" * (vertex_count * packed_components), data, cursor)
+            values = struct.unpack_from(
+                "<" + "h" * (vertex_count * packed_components), data, cursor
+            )
             cursor += vertex_count * stride
             encodings[label] = "int16_normalized"
             if label == "POSITION":
@@ -192,7 +194,11 @@ def decode_mesh_buffer(
         align("FVF_512")
         expected = 16 - ((vertex_count * 4) % 16) - 2
         probe = cursor + vertex_count * 4
-        stride = 4 if probe + 2 <= len(data) and struct.unpack_from("<h", data, probe)[0] == expected else 8
+        four_byte = (
+            probe + 2 <= len(data)
+            and struct.unpack_from("<h", data, probe)[0] == expected
+        )
+        stride = 4 if four_byte else 8
         size = vertex_count * stride
         if cursor + size > len(data):
             raise PigFormatError("FVF_512: stream exceeds geometry buffer")
@@ -552,7 +558,11 @@ def inspect_pig_geometry_archive(archive_path: Path) -> dict[str, Any]:
                         "indices_validated": True,
                     }
     report["geometry_decode"] = {
-        "status": "complete" if not report["parse_failure_count"] and not invalid_meshes else "partial",
+        "status": (
+            "complete"
+            if not report["parse_failure_count"] and not invalid_meshes
+            else "partial"
+        ),
         "decoded_meshes": decoded_meshes,
         "invalid_meshes": invalid_meshes,
         "encoding_counts": dict(sorted(encoding_counts.items())),
