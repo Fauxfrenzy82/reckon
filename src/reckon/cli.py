@@ -24,6 +24,7 @@ from .models import Provenance
 from .am5_acquisition import acquire_asphalt_nitro_am5
 from .static_analysis import StaticAnalysisError, write_report
 from .game_data_inspector import GameDataInspectionError, inspect_game_data
+from .clara_inspector import ClaraInspectionError, inspect_clara_archive
 
 app = typer.Typer(no_args_is_help=True, help="Reckon Android research lab.")
 
@@ -340,6 +341,28 @@ def inspect_game_data_command(
     target = output / f"{archive.name}.game-data.json"
     target.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     typer.echo(json.dumps({"report": str(target), "inventory": report}, indent=2))
+
+
+@app.command("inspect-clara")
+def inspect_clara_command(
+    archive: Path = typer.Argument(
+        ..., exists=True, readable=True, help="Embedded game-data ZIP archive."
+    ),
+    output: Path = typer.Option(
+        Path("./case"), "--output", "-o", help="Directory for the Clara inspection report."
+    ),
+) -> None:
+    """Parse Clara v12 scene/library files and verify byte-identical round trips."""
+    try:
+        report = inspect_clara_archive(archive)
+    except (ClaraInspectionError, OSError, ValueError) as exc:
+        raise typer.BadParameter(str(exc)) from exc
+    output.mkdir(parents=True, exist_ok=True)
+    target = output / f"{archive.name}.clara-inspection.json"
+    target.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+    typer.echo(json.dumps({"report": str(target), "inspection": report}, indent=2))
+    if report["parse_failures"] or not report["all_byte_identical_roundtrips"]:
+        raise typer.Exit(code=1)
 
 
 @app.command("analyze-apk")
