@@ -8,7 +8,9 @@ def test_registry_has_multiple_independent_source_types():
     expected = {"fdroid-official", "fdroid-archive", "izzyondroid"}
     expected |= {"github-releases", "apkmirror", "apkcombo", "packrat"}
     assert expected <= set(sources)
-    assert sources["apkmirror"]["automatic_acquisition"] is False\n    assert sources["apkcombo"]["automatic_acquisition"] is False\n    assert sources["packrat"]["automatic_acquisition"] is True
+    assert sources["apkmirror"]["automatic_acquisition"] is False
+    assert sources["apkcombo"]["automatic_acquisition"] is False
+    assert sources["packrat"]["automatic_acquisition"] is True
     assert sources["github-releases"]["metadata_verification"] != "signed-index"
 
 
