@@ -56,6 +56,9 @@ def test_summarizes_game_data_assets_and_profiles_without_extraction(tmp_path):
     assert classifications[".sbsbin"]["classification"] == "substance_sbsbin_linked_binary"
     assert classifications[".mpc"]["classification"] == "musepack_sv8_audio"
     assert classifications[".bclara"]["classification"] == "gameloft_clara_binary_scene"
+    assert classifications[".bclara"]["signature_matches"] is True
+    assert classifications[".sbsbin"]["signature_matches"] is True
+    assert classifications[".mpc"]["signature_matches"] is True
     assert ".sbsbin" not in report["engine_assessment"]["observed_custom_formats"]
     shapes = report["shape_definitions"]
     assert shapes["valid_xml_files"] == 2
