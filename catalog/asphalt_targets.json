@@ -188,8 +188,8 @@
       },
       "static_analysis_evidence": {
         "status": "first_pass_complete",
-        "workflow_run_id": 50014586867,
-        "artifact_id": 17097500991,
+        "workflow_run_id": 50015351071,
+        "artifact_id": 17096009657,
         "apk_entry_count": 2436,
         "apk_expanded_bytes": 126896589,
         "dex_files": 6,
@@ -268,7 +268,19 @@
           "jni_named_dynamic_symbols": 153,
           "unresolved_external_symbols": 424
         },
-        "jadx_decompilation": "in_progress"
+        "jadx_decompilation": "in_progress",
+        "shape_definitions": {
+          "files_found": 65,
+          "valid_xml_files": 65,
+          "collision_primitives": 149,
+          "shape_type_counts": {
+            "box": 73,
+            "capsule": 68,
+            "sphere": 5,
+            "cylinder": 3
+          }
+        },
+        "format_fingerprints_verified": true
       }
     }
   ]
