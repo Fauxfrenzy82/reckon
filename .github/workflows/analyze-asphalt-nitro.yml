@@ -210,6 +210,59 @@ jobs:
               json.dumps(result, indent=2)
           )
           PY
+      - name: Trace Java lifecycle and native bridge references
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK="artifacts/asphalt-nitro-1.8.0a/asphalt-nitro-1.8.0a-18001.apk"
+          ANALYZER="$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer"
+          python - <<'PY'
+          import json, pathlib, subprocess
+          apk = "artifacts/asphalt-nitro-1.8.0a/asphalt-nitro-1.8.0a-18001.apk"
+          analyzer = "$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer"
+          classes = [
+              "com.gameloft.android.ANMP.GloftAGHM.MainActivity",
+              "com.gameloft.android.ANMP.GloftAGHM.FrameworkApplication",
+              "com.gameloft.android.ANMP.GloftAGHM.PackageUtils.JNIBridge",
+              "com.gameloft.android2d.iap.Links",
+              "com.gameloft.android2d.iap.IAPLib",
+          ]
+          needles = (
+              "NativeInit", "NativeOnResume", "NativeOnPause",
+              "NativeSetActivityContainer", "GL2JNILib", "GameInstaller",
+              "GDRMPolicy", "NIAP_", "Billing", "setPaths", "loadLibrary",
+          )
+          result = {}
+          for class_name in classes:
+              proc = subprocess.run(
+                  [analyzer, "dex", "code", "--class", class_name, apk],
+                  text=True, capture_output=True, check=False,
+              )
+              if proc.returncode:
+                  result[class_name] = {"defined": False, "error": proc.stderr[-500:]}
+                  continue
+              method = None
+              refs = []
+              methods = []
+              for line in proc.stdout.splitlines():
+                  stripped = line.strip()
+                  if stripped.startswith(".method "):
+                      method = stripped
+                      methods.append(stripped)
+                  if "invoke-" in stripped and "->" in stripped:
+                      target = stripped.rsplit(",", 1)[-1].strip()
+                      if any(term in target for term in needles):
+                          refs.append({"method": method, "target": target})
+              result[class_name] = {
+                  "defined": True,
+                  "method_count": len(methods),
+                  "method_signatures": methods[:200],
+                  "bridge_invocations": refs[:1000],
+              }
+          pathlib.Path(
+              "reports/asphalt-nitro-1.8.0a/java-bridge-call-map.json"
+          ).write_text(json.dumps(result, indent=2))
+          PY
       - name: Preserve first-pass structural evidence
         uses: actions/upload-artifact@v4
         with:
