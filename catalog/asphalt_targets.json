@@ -289,6 +289,15 @@
           "java_source_files": 25572,
           "error_lines": 1895,
           "source_files_in_artifact": false
+        },
+        "vehicle_collision_candidates": {
+          "vehicle_models": 55,
+          "shape_definition_files": 65,
+          "high_confidence_candidates": 45,
+          "medium_confidence_candidates": 6,
+          "low_confidence_candidates": 2,
+          "no_candidate": 2,
+          "all_mappings_verified": false
         }
       }
     }
