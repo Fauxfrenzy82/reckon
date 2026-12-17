@@ -7,7 +7,6 @@ compressed geometry buffers yet. It never executes or extracts model payloads.
 from __future__ import annotations
 
 from collections import Counter
-from pathlib import PurePosixPath
 import io
 import struct
 import zipfile
