@@ -40,7 +40,10 @@ public class ExportFunctionInventory extends GhidraScript {
                 long bodyBytes = function.getBody().getNumAddresses();
                 boolean target = name.matches(
                     ".*(JNI_OnLoad|NativeInit|GL2JNILib_(init|step|setPaths|resize)|"
-                    + "GameInstaller|GDRMPolicy|NIAP_1(GetCRMUrl|GetCRMFeed|GetAccessToken|GetUserCredential)).*"
+                    + "GameInstaller|GDRMPolicy|NIAP_1(GetCRMUrl|GetCRMFeed|GetAccessToken|GetUserCredential)|"
+                    + "FUN_(0058f954|00597b2c|00591f84|00289d18|0060f2c0|005878ac|"
+                    + "0060eed0|0060f450|00285800|00285a10|0060f5fc|00587890|"
+                    + "004322c4|004323b0|00432604|00432728)).*"
                 );
                 String status = "not_selected";
                 String callees = "";
@@ -58,7 +61,10 @@ public class ExportFunctionInventory extends GhidraScript {
                     boolean traceCalls = name.matches(
                         ".*(JNI_OnLoad|NativeInit|GL2JNILib_(init|step|setPaths|resize)|"
                         + "GDRMPolicy_(processServer|nativeAllow)|GameInstaller_(initNative|nativeStart)|"
-                        + "NIAP_1(GetCRMUrl|GetCRMFeed|GetAccessToken|GetUserCredential)).*"
+                        + "NIAP_1(GetCRMUrl|GetCRMFeed|GetAccessToken|GetUserCredential)|"
+                        + "FUN_(0058f954|00597b2c|00591f84|00289d18|0060f2c0|005878ac|"
+                        + "0060eed0|0060f450|00285800|00285a10|0060f5fc|00587890|"
+                        + "004322c4|004323b0|00432604|00432728)).*"
                     );
                     if (traceCalls) {
                         try {
