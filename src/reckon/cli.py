@@ -16,7 +16,7 @@ from .discovery.registry import list_sources
 from .inspector import InspectionError, inspect_apk
 from .bundle_inspector import BundleInspectionError, inspect_bundle
 from .device_acquisition import DeviceAcquisitionError, acquire_installed_package
-from .models import Provenance
+from .discovery.remote_sources import (\n    acquire_packrat,\n    discover_apkcombo,\n)\nfrom .models import Provenance
 
 app = typer.Typer(no_args_is_help=True, help="Reckon Android research lab.")
 
