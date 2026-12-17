@@ -1,79 +1,74 @@
 # Reckon
 
-**Reckon** is an evidence-first Android application discovery and reverse-engineering research platform.
+**Reckon** is an evidence-first Android application discovery, acquisition and reverse-engineering research platform.
 
-## Current capabilities
+## Implemented
 
-- Local APK fingerprinting and safe ZIP-container inspection (`recon inspect`).
-- Official F-Droid main-catalogue discovery using signed repository metadata.
-- Historical F-Droid archive discovery using independently verified signed metadata.
-- IzzyOnDroid discovery using its independently pinned repository signing key.
-- Public GitHub release discovery for APK/APKM/XAPK/APKS assets and repository search.
-- APKMirror public release-page discovery (metadata only; download stays on the site).
-- Exact-version APK acquisition from the official F-Droid HTTPS host.
-- Pinned F-Droid index signer verification and APK SHA-256 verification before accepting a download.
-- Scheduled GitHub Actions discovery every six hours; the workflow acquires the latest version of one configured package and retains outputs as artifacts for 14 days.
+- Local APK fingerprinting and non-executing ZIP-container inspection (`recon inspect`).
+- Signed-index discovery across F-Droid main, F-Droid archive and IzzyOnDroid.
+- Exact-version acquisition from those signed repositories, with pinned index signer and SHA-256 verification.
+- Public GitHub release metadata discovery and APKMirror public listing discovery (metadata only).
+- Source registry that distinguishes discovery capability from acquisition capability.
 - FastAPI liveness/readiness endpoints.
+- GitHub Actions CI for lint and tests.
+- Manual-only discovery workflow. Automatic discovery is intentionally paused.
 
 ## Install
 
-Python 3.11+ is required. The optional `discovery` extra installs F-Droid-maintained `fdroidserver` to verify repository index signatures. The API service does not install this heavy discovery-only dependency.
+Python 3.11+ is required. The optional `discovery` extra installs F-Droid-maintained `fdroidserver` to verify repository index signatures.
 
 ```bash
 python -m pip install -e ".[dev,discovery]"
 recon --help
 ```
 
-## Discover
+## Discover and research
 
 ```bash
 recon discover --limit 5000
 recon discover --query firefox --limit 100
 recon hunt "Asphalt Nitro"
 recon sources
-recon sources
-recon search-github "asphalt nitro android"
-recon discover-github owner repository
+recon search-github "android application"
+recon discover-github OWNER REPOSITORY
 recon discover-archive "Asphalt Nitro"
 ```
 
-Discovery includes the current and historical F-Droid catalogues plus IzzyOnDroid, each verified against its own pinned repository signing key.
+Discovery results are leads unless their metadata comes from a verified signed catalogue. GitHub release metadata and APKMirror listing pages are not treated as cryptographic trust anchors.
 
-## Acquire an exact version
-
-Use a package ID and version code returned by discovery:
+## Acquire from a signed repository
 
 ```bash
-recon acquire org.mozilla.firefox 123456 --output ./artifacts
+recon acquire org.example.app VERSION_CODE --output ./artifacts
+recon acquire-latest org.example.app --output ./artifacts
 ```
 
-Or acquire the highest indexed version:
+Acquisition currently supports candidates from the pinned F-Droid/IzzyOnDroid signed indexes only. It refuses unverified metadata, non-HTTPS or unapproved hosts, redirects, oversized files and SHA-256 mismatches. It does not acquire arbitrary third-party APKs or access Google Play accounts.
 
-```bash
-recon acquire-latest org.mozilla.firefox --output ./artifacts
-```
-
-Acquisition refuses unverified metadata, non-HTTPS or non-F-Droid hosts, oversized downloads,
-redirects, and SHA-256 mismatches. APKs are not executed.
-
-## Existing local inspection
+## Inspect an authorized local APK
 
 ```bash
 recon inspect ./authorized-app.apk --output ./case
 ```
 
-## Automation
+Inspection hashes and inventories the APK container without executing it. It is not a decompiler and does not reconstruct Java/Kotlin source. JADX, Apktool, Ghidra, runtime instrumentation and automated reconstruction are not yet integrated.
 
-GitHub Actions performs discovery every six hours and on manual dispatch. The scheduled job
-acquires the latest version of one configured package (currently the F-Droid client), not every
-APK in the catalogue. Discovery JSON and the acquired APK are uploaded as a workflow artifact.
+## Asphalt benchmark
 
-## Honest scope
+The three Asphalt targets are recorded in `catalog/asphalt_targets.json` as **catalogued, not acquired**. The manifest contains candidate sources and source-reported metadata only. No Asphalt binary is currently claimed to be present or verified by Reckon.
 
-Reckon can autonomously discover and acquire from F-Droid's current and historical catalogues.
-It is not yet a general-purpose internet crawler and does not yet integrate APKMirror, Play Store
-account access, arbitrary developer websites, Neon persistence, JADX/Apktool/Ghidra, or automatic
-reconstruction. New sources must be separate adapters with independently verifiable trust,
-licensing, redirect and rate-limit policies.
+The 3.7 GB Asphalt Legends bundle is larger than the current 2 GiB signed-repository APK acquisition ceiling and is not a single ordinary APK. Bundle-aware acquisition, split-package validation and independent publisher-certificate comparison remain required before it can be promoted to verified evidence.
 
-See [docs/DISCOVERY.md](docs/DISCOVERY.md) for details.
+## Automation and persistence
+
+The discovery workflow is manual-only (`workflow_dispatch`). It is not scheduled and does not automatically scan Asphalt. CI still runs on pushes and pull requests. The API readiness endpoint only reports whether `RECKON_DATABASE_URL` is configured; Neon persistence is not implemented merely because the environment variable exists.
+
+## Trust and safety boundaries
+
+- Never execute an APK during ingestion or static inspection.
+- Treat public archive listings and source-reported checksums as leads, not proof.
+- Verify APK signatures with Android's `apksigner verify --print-certs` and compare signer fingerprints against an independently trusted publisher record before declaring publisher identity.
+- Do not bypass login, anti-bot challenges, DRM, licensing, payments, anti-cheat or protected download controls.
+- Preserve split APK/XAPK/APKM/APKS structure; do not silently flatten bundles into one APK.
+
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and [docs/DISCOVERY.md](docs/DISCOVERY.md).
