@@ -113,6 +113,7 @@ The ARM64 core library exposes JNI entry points for:
 - Ads provider callbacks and Didomi consent events.
 
 This provides a useful bridge map between the Android Java/Kotlin layer and the native game engine. It also identifies the first native functions to inspect in Ghidra: JNI_OnLoad, GL2JNILib_init, GL2JNILib_step, GL2JNILib_setPaths, NativeInit, installer/GDRM functions and the IAP/CRM bridge.
+The exported-symbol breakdown is concrete: 15 GL2JNILib methods, 18 PackageUtils JNIBridge methods, 11 IAP Links methods, 8 IAP callback methods, 7 GDRMPolicy methods, 3 GameInstaller methods and 6 GameAPI methods. The installer exports include getPublicKey, initNative and nativeStart; the GDRMPolicy exports include initNativeAP, processServer and nativeAllow. These names indicate a distinct installer/DRM subsystem that should be mapped as a dependency, not bypassed or assumed to be optional.
 
 ### Ghidra first native pass
 
