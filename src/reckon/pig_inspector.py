@@ -580,3 +580,308 @@ def inspect_pig_geometry_archive(archive_path: Path) -> dict[str, Any]:
         "index_validation": "all decoded indices are within their mesh vertex ranges",
     }
     return report
+
+
+
+def export_pig_archive(archive_path: Path, output_dir: Path) -> dict[str, Any]:
+    """Export every PIG model and each available LOD as glTF 2.0.
+
+    Geometry is exported as float32 positions/normals/UVs and uint16 indices.
+    Source PIG node and mesh transforms are preserved. Source texture names and
+    unclassified vertex-tail bytes remain attached as glTF extras/bufferViews.
+    """
+    report = inspect_pig_archive(archive_path, include_geometry=True)
+    model_dir = output_dir / "models"
+    model_dir.mkdir(parents=True, exist_ok=True)
+    exported = []
+    failures = []
+
+    for model in report["models"]:
+        if model.get("status") != "parsed":
+            failures.append({
+                "source": model.get("source"),
+                "error": model.get("error", "PIG parse failed"),
+            })
+            continue
+        source = model["source"]
+        stem = re.sub(r"[^A-Za-z0-9_.-]+", "_", Path(source).stem)
+        binary = bytearray()
+        buffer_views: list[dict[str, Any]] = []
+        accessors: list[dict[str, Any]] = []
+        gltf_meshes: list[dict[str, Any]] = []
+        materials: list[dict[str, Any]] = []
+        material_indices: dict[str, int] = {}
+        scenes: list[dict[str, Any]] = []
+        gltf_nodes: list[dict[str, Any]] = []
+        lod_values = sorted({
+            lod["lod"]
+            for obj in model["objects"]
+            for lod in obj["lods"]
+        })
+
+        def add_accessor(
+            values: list[Any],
+            components: int,
+            component_type: int,
+            type_name: str,
+            target: int,
+            *,
+            include_bounds: bool = False,
+        ) -> int:
+            while len(binary) % 4:
+                binary.append(0)
+            offset = len(binary)
+            flat = [value for row in values for value in row] if components > 1 else values
+            if component_type == 5126:
+                payload = struct.pack("<" + "f" * len(flat), *flat)
+            elif component_type == 5123:
+                payload = struct.pack("<" + "H" * len(flat), *flat)
+            else:
+                raise PigFormatError(f"unsupported glTF component type {component_type}")
+            binary.extend(payload)
+            view: dict[str, Any] = {
+                "buffer": 0,
+                "byteOffset": offset,
+                "byteLength": len(payload),
+                "target": target,
+            }
+            view_index = len(buffer_views)
+            buffer_views.append(view)
+            accessor: dict[str, Any] = {
+                "bufferView": view_index,
+                "componentType": component_type,
+                "count": len(values),
+                "type": type_name,
+            }
+            if include_bounds and values:
+                accessor["min"] = [
+                    min(row[axis] for row in values) for axis in range(components)
+                ]
+                accessor["max"] = [
+                    max(row[axis] for row in values) for axis in range(components)
+                ]
+            accessor_index = len(accessors)
+            accessors.append(accessor)
+            return accessor_index
+
+        def material_index(name: str, textures: list[str]) -> int:
+            if name in material_indices:
+                return material_indices[name]
+            slots = [
+                {
+                    "slot": index,
+                    "filename": filename,
+                    "semantic": (
+                        "diffuse" if index == 0 else
+                        "normal" if index == 2 else "unknown"
+                    ),
+                }
+                for index, filename in enumerate(textures) if filename
+            ]
+            index = len(materials)
+            material_indices[name] = index
+            materials.append({
+                "name": name or "unnamed",
+                "doubleSided": True,
+                "pbrMetallicRoughness": {
+                    "baseColorFactor": [1.0, 1.0, 1.0, 1.0],
+                    "metallicFactor": 0.0,
+                    "roughnessFactor": 1.0,
+                },
+                "extras": {"source_texture_slots": slots},
+            })
+            return index
+
+        for lod_number in lod_values:
+            node_map: list[int] = []
+            scene_nodes: list[dict[str, Any]] = []
+            roots: list[int] = []
+            for node in model["nodes"]:
+                entry: dict[str, Any] = {
+                    "name": node["name"] or "unnamed",
+                    "translation": node["position"],
+                    "rotation": node["rotation"],
+                    "scale": node["scale"],
+                    "extras": {
+                        "source_flags": node["flags"],
+                        "source_parent_id": node["parent_id"],
+                        "unknown_float": node["unknown_float"],
+                        "unknown_short": node["unknown_short"],
+                    },
+                }
+                node_map.append(len(scene_nodes))
+                scene_nodes.append(entry)
+            for index, node in enumerate(model["nodes"]):
+                parent = node["parent_id"]
+                if parent == -1:
+                    roots.append(node_map[index])
+                elif 0 <= parent < len(node_map):
+                    scene_nodes[node_map[parent]].setdefault("children", []).append(
+                        node_map[index]
+                    )
+                else:
+                    raise PigFormatError(f"{source}: invalid PIG parent node {parent}")
+
+            lod_mesh_count = 0
+            for object_index, obj in enumerate(model["objects"]):
+                selected_lod = next(
+                    (item for item in obj["lods"] if item["lod"] == lod_number), None
+                )
+                if selected_lod is None:
+                    continue
+                parent_id = obj["node_id"]
+                if not 0 <= parent_id < len(node_map):
+                    raise PigFormatError(f"{source}: invalid object node id {parent_id}")
+                for mesh_index, mesh in enumerate(selected_lod["meshes"]):
+                    decoded = mesh.get("decoded_geometry")
+                    if not decoded or "POSITION" not in decoded:
+                        raise PigFormatError(
+                            f"{source}: mesh {object_index}/{mesh_index} has no positions"
+                        )
+                    attributes = {
+                        "POSITION": add_accessor(
+                            decoded["POSITION"], 3, 5126, "VEC3", 34962,
+                            include_bounds=True,
+                        )
+                    }
+                    if "NORMAL" in decoded:
+                        attributes["NORMAL"] = add_accessor(
+                            decoded["NORMAL"], 3, 5126, "VEC3", 34962
+                        )
+                    if "TEXCOORD_0" in decoded:
+                        attributes["TEXCOORD_0"] = add_accessor(
+                            decoded["TEXCOORD_0"], 2, 5126, "VEC2", 34962
+                        )
+                    if "TEXCOORD_1" in decoded:
+                        attributes["TEXCOORD_1"] = add_accessor(
+                            decoded["TEXCOORD_1"], 2, 5126, "VEC2", 34962
+                        )
+                    index_accessor = add_accessor(
+                        decoded["INDICES"], 1, 5123, "SCALAR", 34963
+                    )
+                    tail = decoded.get("opaque_tail", b"")
+                    tail_view = None
+                    if tail:
+                        while len(binary) % 4:
+                            binary.append(0)
+                        tail_view = len(buffer_views)
+                        buffer_views.append({
+                            "buffer": 0,
+                            "byteOffset": len(binary),
+                            "byteLength": len(tail),
+                        })
+                        binary.extend(tail)
+                    tex_slots = [
+                        {"slot": i, "filename": name}
+                        for i, name in enumerate(mesh["textures"]) if name
+                    ]
+                    primitive_extras = {
+                        "source_fvf_code": mesh["fvf_code"],
+                        "source_lod": lod_number,
+                        "source_pivot": mesh["pivot"],
+                        "source_material": mesh["material"],
+                        "source_texture_slots": tex_slots,
+                        "opaque_streams": decoded["opaque_streams"],
+                        "alignment_gap_bytes": decoded["alignment_gap_bytes"],
+                    }
+                    if tail_view is not None:
+                        primitive_extras["opaque_tail_buffer_view"] = tail_view
+                        primitive_extras["opaque_tail_sha256"] = hashlib.sha256(
+                            tail
+                        ).hexdigest()
+                    mesh_id = len(gltf_meshes)
+                    gltf_meshes.append({
+                        "name": f"{mesh['material'] or 'mesh'}_lod{lod_number}_{mesh_index}",
+                        "primitives": [{
+                            "attributes": attributes,
+                            "indices": index_accessor,
+                            "material": material_index(
+                                mesh["material"], mesh["textures"]
+                            ),
+                            "mode": 4,
+                            "extras": primitive_extras,
+                        }],
+                    })
+                    mesh_node: dict[str, Any] = {
+                        "name": (
+                            f"{model['nodes'][parent_id]['name']}_"
+                            f"{mesh['material'] or 'mesh'}_lod{lod_number}_{mesh_index}"
+                        ),
+                        "mesh": mesh_id,
+                    }
+                    transform = mesh.get("transform")
+                    if transform:
+                        mesh_node["translation"] = transform["position"]
+                        mesh_node["scale"] = transform["scale"]
+                    child_id = len(scene_nodes)
+                    scene_nodes.append(mesh_node)
+                    scene_nodes[node_map[parent_id]].setdefault("children", []).append(
+                        child_id
+                    )
+                    lod_mesh_count += 1
+
+            gltf_nodes.extend(scene_nodes)
+            scene_roots = [index + len(gltf_nodes) - len(scene_nodes) for index in roots]
+            scenes.append({
+                "name": f"LOD {lod_number}",
+                "nodes": scene_roots,
+                "extras": {"source_lod": lod_number, "mesh_count": lod_mesh_count},
+            })
+
+        bin_name = f"{stem}.bin"
+        gltf = {
+            "asset": {
+                "version": "2.0",
+                "generator": "Reckon PIG exporter",
+                "extras": {
+                    "source": source,
+                    "source_format": "Gameloft PIG",
+                    "available_lods": lod_values,
+                    "texture_conversion": "not yet converted; source filenames retained in material extras",
+                },
+            },
+            "scene": 0,
+            "scenes": scenes,
+            "nodes": gltf_nodes,
+            "meshes": gltf_meshes,
+            "materials": materials,
+            "buffers": [{"uri": bin_name, "byteLength": len(binary)}],
+            "bufferViews": buffer_views,
+            "accessors": accessors,
+        }
+        (model_dir / bin_name).write_bytes(binary)
+        (model_dir / f"{stem}.gltf").write_text(
+            json.dumps(gltf, separators=(",", ":")) + "\n", encoding="utf-8"
+        )
+        exported.append({
+            "source": source,
+            "gltf": f"models/{stem}.gltf",
+            "binary": f"models/{bin_name}",
+            "lods": lod_values,
+            "mesh_count": len(gltf_meshes),
+            "material_count": len(materials),
+            "binary_bytes": len(binary),
+        })
+
+    manifest = {
+        "source_archive": str(archive_path),
+        "source_model_count": report["pig_file_count"],
+        "exported_model_count": len(exported),
+        "failed_model_count": len(failures),
+        "exported_mesh_count": sum(item["mesh_count"] for item in exported),
+        "exported_binary_bytes": sum(item["binary_bytes"] for item in exported),
+        "models": exported,
+        "failures": failures,
+        "limitations": [
+            "PIG node and mesh transforms are preserved.",
+            "Each available LOD is exported as a separate glTF scene; LOD 1 is the default scene.",
+            "Texture files are not converted or attached yet; source slot names remain in material extras.",
+            "Unknown per-vertex tail bytes are preserved in untyped bufferViews for further analysis.",
+            "Source triangle index order is preserved without guessing engine winding conventions.",
+        ],
+    }
+    output_dir.mkdir(parents=True, exist_ok=True)
+    (output_dir / "export-manifest.json").write_text(
+        json.dumps(manifest, indent=2) + "\n", encoding="utf-8"
+    )
+    return manifest
