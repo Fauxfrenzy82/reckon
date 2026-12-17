@@ -382,6 +382,34 @@
           "full_reference_tree_check": "absent_from_all_apk_dex_files",
           "game_installer_class_mentioned": false,
           "gdrm_policy_class_mentioned": false
+        },
+        "clara_analysis": {
+          "status": "decoded_and_byte_identical_roundtrip",
+          "workflow_run_id": 50021343075,
+          "bclib_path": "levels/libraries.blibclara",
+          "bclib_size_bytes": 3408757,
+          "schema_classes": 81,
+          "schema_parameters": 243,
+          "library_count": 17,
+          "library_entity_count": 2799,
+          "scene_files": 7,
+          "scene_entity_count": 10375,
+          "opaque_entities": 0,
+          "parse_failures": 0,
+          "byte_identical_roundtrips": 8,
+          "folder_records": 714,
+          "movie_records": 40,
+          "multilayer_records": 7,
+          "scene_names": [
+            "Alps",
+            "Brazil",
+            "China",
+            "Iceland",
+            "Italy",
+            "Menu",
+            "Nevada"
+          ],
+          "schema_and_entity_index_export": "pending_artifact"
         }
       }
     }
