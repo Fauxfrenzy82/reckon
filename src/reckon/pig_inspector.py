@@ -7,6 +7,7 @@ compressed geometry buffers yet. It never executes or extracts model payloads.
 from __future__ import annotations
 
 import io
+import re
 import struct
 from pathlib import Path
 import zipfile
@@ -285,6 +286,11 @@ def inspect_pig(data: bytes, source_name: str = "<memory>") -> dict[str, Any]:
         })
 
     trailing_bytes = reader.size - reader.offset
+    trailer = reader.read(trailing_bytes)
+    trailing_strings = [
+        item.decode("ascii", errors="replace")
+        for item in re.findall(rb"[ -~]{4,}", trailer)
+    ]
     return {
         "status": "parsed",
         "source": source_name,
@@ -303,6 +309,8 @@ def inspect_pig(data: bytes, source_name: str = "<memory>") -> dict[str, Any]:
         "nodes": nodes,
         "objects": objects,
         "trailing_bytes": trailing_bytes,
+        "trailing_hex": trailer.hex(),
+        "trailing_printable_strings": trailing_strings,
     }
 
 
