@@ -116,6 +116,14 @@ The ARM64 core library exposes JNI entry points for:
 This provides a useful bridge map between the Android Java/Kotlin layer and the native game engine. It also identifies the first native functions to inspect in Ghidra: JNI_OnLoad, GL2JNILib_init, GL2JNILib_step, GL2JNILib_setPaths, NativeInit, installer/GDRM functions and the IAP/CRM bridge.
 The exported-symbol breakdown is concrete: 15 GL2JNILib methods, 18 PackageUtils JNIBridge methods, 11 IAP Links methods, 8 IAP callback methods, 7 GDRMPolicy methods, 3 GameInstaller methods and 6 GameAPI methods. The installer exports include getPublicKey, initNative and nativeStart; the GDRMPolicy exports include initNativeAP, processServer and nativeAllow. These names indicate a distinct installer/DRM subsystem that should be mapped as a dependency, not bypassed or assumed to be optional.
 
+### Java application-layer map
+
+The JADX structural inventory recovered 195 classes in the com.gameloft namespace. It identifies the principal application classes MainActivity, FrameworkApplication and PackageUtils.JNIBridge. Java explicitly loads two native libraries: asphaltnitro and generator.
+
+The JNI bridge class declares 19 native methods for initialization, pause/resume, touch, keyboard, surface changes, audio focus, battery, network connection, location and Wi-Fi scan events. The IAP Links class declares 11 native accessors for CRM URL/feed, access token, anonymous/user credentials, client ID, datacenter and federation state. IAP callbacks and GameAPI social callbacks form additional bridges.
+
+The installer Java package is not yet fully reconciled: JADX surfaced IReferrerReceiver there, while the native ELF exports GameInstaller and GDRMPolicy JNI names. This discrepancy is now explicitly tracked for DEX class-table/reference inspection; it is not yet proof that those native exports are unused.
+
 ### Ghidra first native pass
 
 Ghidra 12.2 headless analysis completed on the ARM64 core library:
