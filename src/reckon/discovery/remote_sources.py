@@ -82,9 +82,8 @@ def acquire_packrat(
     cmd = [executable, "get", package_id, "--archive", str(output_dir)]
     completed = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout, check=False)
     if completed.returncode:
-        raise RuntimeError(
-            f"Packrat failed ({completed.returncode}): {(completed.stderr or completed.stdout)[-2000:]}"
-        )
+        detail = (completed.stderr or completed.stdout)[-2000:]
+        raise RuntimeError(f"Packrat failed ({completed.returncode}): {detail}")
     package_root = output_dir / "apps" / package_id
     files = sorted(
         p for p in package_root.rglob("*")
