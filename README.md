@@ -4,7 +4,7 @@
 
 ## Implemented
 
-- Local APK fingerprinting and non-executing ZIP-container inspection (`recon inspect`).
+- Local APK fingerprinting, safe APK static inventory (`recon analyze-apk`) and non-executing ZIP-container inspection (`recon inspect`).
 - Signed-index discovery across F-Droid main, F-Droid archive and IzzyOnDroid.
 - Exact-version acquisition from those signed repositories, with pinned index signer and SHA-256 verification.
 - Public GitHub release metadata, APKMirror and APKCombo exact-package metadata discovery; optional Packrat CLI acquisition adapter.
@@ -33,7 +33,8 @@ recon search-github "android application"
 recon discover-github OWNER REPOSITORY
 recon discover-archive "Asphalt Nitro"
 recon discover-remote com.gameloft.android.ANMP.GloftAGHM --apkcombo-slug asphalt-nitro
-recon acquire-asphalt-nitro --output ./artifacts/asphalt-nitro-1.8.0a\nrecon acquire-packrat com.gameloft.android.ANMP.GloftAGHM --output ./artifacts/packrat
+recon acquire-asphalt-nitro --output ./artifacts/asphalt-nitro-1.8.0a
+recon acquire-packrat com.gameloft.android.ANMP.GloftAGHM --output ./artifacts/packrat
 ```
 
 Discovery results are leads unless their metadata comes from a verified signed catalogue. GitHub release metadata and APKMirror listing pages are not treated as cryptographic trust anchors.
@@ -55,7 +56,7 @@ recon inspect-bundle ./game.xapk --output ./case
 recon acquire-device com.example.game --output ./artifacts/device
 ```
 
-Inspection hashes and inventories the APK container without executing it. `inspect-bundle` inventories XAPK/APKM/APKS/OBB/ZIP containers without extracting members. `acquire-device` pulls installed APK splits and accessible shared OBB files from an authorized, ADB-connected Android device; it does not access private app data. This is optional and not required for remote acquisition. It is not a decompiler and does not reconstruct Java/Kotlin source. JADX, Apktool, Ghidra, runtime instrumentation and automated reconstruction are not yet integrated.
+Inspection hashes and inventories the APK container without executing it. `inspect-bundle` inventories XAPK/APKM/APKS/OBB/ZIP containers without extracting members. `acquire-device` pulls installed APK splits and accessible shared OBB files from an authorized, ADB-connected Android device; it does not access private app data. This is optional and not required for remote acquisition. `analyze-apk` inventories DEX headers, native ELF architectures, asset/engine hints, archive composition and large files without executing or extracting the APK. The Asphalt benchmark workflow additionally uses Android `apkanalyzer` and pinned JADX 1.5.7 to produce a reviewable static-analysis dossier. JADX output is best-effort reconstructed Java, not original source; native-library analysis and runtime instrumentation remain separate stages.
 
 ## Asphalt benchmark
 
@@ -76,3 +77,8 @@ The discovery workflow is manual-only (`workflow_dispatch`). It is not scheduled
 - Preserve split APK/XAPK/APKM/APKS structure; do not silently flatten bundles into one APK.
 
 See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and [docs/DISCOVERY.md](docs/DISCOVERY.md).
+
+
+## Asphalt Nitro static analysis
+
+The dedicated `Analyze Asphalt Nitro baseline` workflow downloads the immutable verified release asset, checks its SHA-256 before analysis, inventories the APK with Reckon, extracts Android package metadata with the official SDK `apkanalyzer`, and decompiles DEX with pinned JADX 1.5.7. It uploads a 90-day analysis dossier as a workflow artifact. The workflow does not execute the game. See [Android command-line tools](https://developer.android.com/tools) and [JADX releases](https://github.com/skylot/jadx/releases).
