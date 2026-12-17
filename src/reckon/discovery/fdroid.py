@@ -76,7 +76,8 @@ def _read_verified_index(archive: Path, expected_fingerprint: str) -> dict:
             from fdroidserver import index as fdroid_index
         except ImportError as exc:
             raise RuntimeError(
-                "F-Droid discovery requires the optional dependency; install reckon-apk-lab[discovery]"
+                "F-Droid discovery requires the optional dependency; "
+                "install reckon-apk-lab[discovery]"
             ) from exc
         fdroid_common.read_config()
         if not fdroid_common.set_command_in_config("jarsigner"):
