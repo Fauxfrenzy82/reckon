@@ -128,7 +128,10 @@ def analyze_apk(path: str | Path) -> dict[str, Any]:
 
         names = [item.filename.lower() for item in infos]
         engines = []
-        if any("/assets/bin/data/" in name or name.startswith("assets/bin/data/") for name in names):
+        if any(
+            "/assets/bin/data/" in name or name.startswith("assets/bin/data/")
+            for name in names
+        ):
             engines.append("unity_candidate")
         if any(name.endswith((".pak", ".ucas", ".utoc")) for name in names):
             engines.append("unreal_candidate")
@@ -168,7 +171,7 @@ def analyze_apk(path: str | Path) -> dict[str, Any]:
             "limitations": [
                 "Engine hints are heuristic and require code/resource corroboration.",
                 "This inventory does not decode AndroidManifest.xml or decompile DEX.",
-                "Absence of an OBB in this APK does not prove the game has no remote or separately delivered data.",
+                "Absence of an OBB does not rule out remote or separately delivered game data.",
             ],
         }
 
