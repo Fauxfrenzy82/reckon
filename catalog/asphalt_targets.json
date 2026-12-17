@@ -348,7 +348,9 @@
           "main_activity_sets_activity_container": true,
           "game_installer_class_defined": false,
           "gdrm_policy_class_defined": false,
-          "full_reference_tree_check": "pending"
+          "full_reference_tree_check": "absent_from_all_apk_dex_files",
+          "game_installer_class_mentioned": false,
+          "gdrm_policy_class_mentioned": false
         }
       }
     }
