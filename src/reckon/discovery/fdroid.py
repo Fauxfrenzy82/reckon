@@ -153,6 +153,7 @@ def discover(
         source_items = [item for item in source_items if item[0] != "izzyondroid"]
 
     all_candidates: list[PackageCandidate] = []
+    successful_sources = 0
     with requests.Session() as session:
         session.headers.update(
             {"User-Agent": "Reckon/0.3 (+https://github.com/Fauxfrenzy82/reckon)"}
@@ -164,6 +165,7 @@ def discover(
                 index_data = _read_verified_index(
                     archive, source_config["fingerprint"]
                 )
+                successful_sources += 1
                 all_candidates.extend(
                     _candidates_from_index(index_data, source_id, repo_url, needle)
                 )
@@ -171,7 +173,7 @@ def discover(
                 errors[source_id] = f"{type(exc).__name__}: {exc}"
                 continue
 
-    if not all_candidates and errors:
+    if not all_candidates and successful_sources == 0 and errors:
         details = "; ".join(
             f"{source}: {error}" for source, error in errors.items()
         )
