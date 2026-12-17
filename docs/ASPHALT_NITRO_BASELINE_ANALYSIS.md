@@ -75,6 +75,25 @@ GPU profiles map named renderer families to graphics options and gameplay frame-
 
 misc/GameOptions.json contains a second, structured set of defaults, selections, overrides and priority groups. It should be parsed as a configuration schema rather than treated as opaque binary data.
 
+## 3A. Initial asset-format fingerprints
+
+Representative members were inspected directly from the nested ZIP without extraction. These are observed prefixes, not yet complete format specifications:
+
+| Format | Observed prefix | First interpretation |
+|---|---|---|
+| .bclara | AA 1A 0C 00 | Common structured scene/level container header |
+| .blibclara | AA 1A 0C 00 | Same apparent container family as .bclara |
+| .bgin | AA 1A 0C 00 | Same apparent container family, likely GUI serialization |
+| .sbsbin | B1 53 53 42 | Distinct binary format; ASCII tail begins with SSB |
+| .pig | 64 00 00 00 | 32-bit little-endian value 100; likely a version/type field, not proven magic |
+| .coll | 64 00 00 00 | Same initial 32-bit value in sampled collision files |
+| .anim | 1E 00 00 00 | 32-bit little-endian value 30 in sampled animation files |
+| .mpc | 4D 50 43 4B 53 48 | ASCII MPCKSH header; proprietary audio container candidate |
+| .shapedef | 3C 64 65 66 3E | Plain-text XML-like definition beginning with <def> |
+| .ogg | 4F 67 67 53 | Standard Ogg container marker |
+
+The first concrete decoder targets should be the shared AA 1A 0C 00 container family and the MPCKSH audio header. The current inspector records sample prefixes and full member SHA-256 hashes so format changes can be compared across releases.
+
 ## 4. Native bridge and subsystem map
 
 The ARM64 core library exposes JNI entry points for:
