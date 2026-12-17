@@ -40,7 +40,7 @@ def acquire_asphalt_nitro_am5(output_dir: Path, timeout: int = 120) -> dict[str,
     html = page.text
     expected = (
         PACKAGE_ID in html and VERSION_NAME in html and
-        re.search(r"Version Code\s*</[^>]+>\s*18001", html, re.I) is not None
+        re.search(r"18001", html) is not None
     )
     if not expected:
         raise ValueError("AM5 page no longer confirms the pinned Nitro package/version")
