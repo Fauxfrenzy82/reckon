@@ -248,5 +248,44 @@ def inspect(
     }, indent=2))
 
 
+
+@app.command("discover-remote")
+def discover_remote(
+    package_id: str = typer.Argument(..., help="Exact Android package ID."),
+    apkcombo_slug: str | None = typer.Option(None, "--apkcombo-slug"),
+) -> None:
+    """Query APKCombo by exact package ID and cross-check APKMirror listings."""
+    report: dict[str, object] = {"package_id": package_id, "results": {}, "errors": {}}
+    try:
+        report["results"]["apkcombo"] = [
+            item.as_dict() for item in discover_apkcombo(package_id, apkcombo_slug)
+        ]
+    except Exception as exc:
+        report["errors"]["apkcombo"] = str(exc)
+    try:
+        report["results"]["apkmirror"] = [
+            item.as_dict() for item in discover_apkmirror(package_id, 30)
+        ]
+    except Exception as exc:
+        report["errors"]["apkmirror"] = str(exc)
+    typer.echo(json.dumps(report, indent=2))
+
+
+@app.command("acquire-packrat")
+def acquire_packrat_command(
+    package_id: str = typer.Argument(..., help="Exact free Google Play package ID."),
+    output: Path = typer.Option(
+        Path("./artifacts/packrat"), "--output", "-o", help="Packrat archive directory."
+    ),
+    packrat: str = typer.Option("packrat", "--packrat", help="Packrat executable."),
+) -> None:
+    """Acquire via the optional Packrat Google Play CLI adapter."""
+    try:
+        report = acquire_packrat(package_id, output, packrat=packrat)
+    except Exception as exc:
+        raise typer.BadParameter(f"Packrat acquisition failed: {exc}") from exc
+    typer.echo(json.dumps(report, indent=2))
+
+
 if __name__ == "__main__":
     app()
