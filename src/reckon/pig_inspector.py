@@ -7,6 +7,7 @@ compressed geometry buffers yet. It never executes or extracts model payloads.
 from __future__ import annotations
 
 import io
+import math
 import re
 import struct
 from pathlib import Path
@@ -97,6 +98,128 @@ class _Reader:
                 f"at {self.offset - 4}, got {value}"
             )
         return value
+
+
+
+def decode_mesh_buffer(
+    data: bytes, vertex_count: int, index_count: int, fvf_code: int,
+) -> dict[str, Any]:
+    """Decode PIG positions, normals, UVs and uint16 indices with strict bounds."""
+    if vertex_count < 0 or index_count < 0 or len(data) > MAX_BUFFER_BYTES:
+        raise PigFormatError("invalid geometry counts or buffer size")
+    cursor = 0
+    decoded: dict[str, Any] = {}
+    encodings: dict[str, str] = {}
+    opaque: dict[str, int] = {}
+
+    def align(label: str) -> None:
+        nonlocal cursor
+        if cursor + 2 > len(data):
+            raise PigFormatError(f"{label}: missing alignment prefix")
+        padding = struct.unpack_from("<h", data, cursor)[0]
+        cursor += 2
+        if padding < 0 or cursor + padding > len(data):
+            raise PigFormatError(f"{label}: invalid alignment padding {padding}")
+        cursor += padding
+
+    def decode_vec(label: str, components: int, packed_components: int) -> None:
+        nonlocal cursor
+        align(label)
+        stride = packed_components * 2
+        expected = 16 - ((vertex_count * stride) % 16) - 2
+        probe = cursor + vertex_count * stride
+        packed = probe + 2 <= len(data) and struct.unpack_from("<h", data, probe)[0] == expected
+        if packed:
+            values = struct.unpack_from("<" + "h" * (vertex_count * packed_components), data, cursor)
+            cursor += vertex_count * stride
+            encodings[label] = "int16_normalized"
+            if label == "POSITION":
+                decoded[label] = [
+                    [values[i * 4] / 32767.0, values[i * 4 + 1] / 32767.0,
+                     values[i * 4 + 2] / 32767.0] for i in range(vertex_count)
+                ]
+            else:
+                decoded[label] = [
+                    [values[i * 2] / 32767.0, 1.0 - values[i * 2 + 1] / 32767.0]
+                    for i in range(vertex_count)
+                ]
+        else:
+            values = struct.unpack_from("<" + "f" * (vertex_count * components), data, cursor)
+            cursor += vertex_count * components * 4
+            encodings[label] = "float32"
+            if label == "POSITION":
+                decoded[label] = [
+                    list(values[i * 3:i * 3 + 3]) for i in range(vertex_count)
+                ]
+            else:
+                decoded[label] = [
+                    [values[i * 2], 1.0 - values[i * 2 + 1]] for i in range(vertex_count)
+                ]
+        if cursor > len(data):
+            raise PigFormatError(f"{label}: stream exceeds geometry buffer")
+
+    def skip_stream(label: str, stride: int) -> None:
+        nonlocal cursor
+        align(label)
+        size = vertex_count * stride
+        if cursor + size > len(data):
+            raise PigFormatError(f"{label}: stream exceeds geometry buffer")
+        cursor += size
+        opaque[label] = stride
+
+    if fvf_code & 1:
+        decode_vec("POSITION", 3, 4)
+    if fvf_code & 2:
+        align("NORMAL")
+        size = vertex_count * 4
+        if cursor + size > len(data):
+            raise PigFormatError("NORMAL: stream exceeds geometry buffer")
+        values = struct.unpack_from("<" + "b" * size, data, cursor)
+        cursor += size
+        decoded["NORMAL"] = [
+            [values[i * 4] / 127.0, values[i * 4 + 1] / 127.0,
+             values[i * 4 + 2] / 127.0] for i in range(vertex_count)
+        ]
+        encodings["NORMAL"] = "snorm8x4"
+    for flag in (4, 8, 16, 32, 64):
+        if fvf_code & flag:
+            skip_stream(f"FVF_{flag}", 4)
+    if fvf_code & 128:
+        decode_vec("TEXCOORD_0", 2, 2)
+    if fvf_code & 256:
+        decode_vec("TEXCOORD_1", 2, 2)
+    if fvf_code & 512:
+        align("FVF_512")
+        expected = 16 - ((vertex_count * 4) % 16) - 2
+        probe = cursor + vertex_count * 4
+        stride = 4 if probe + 2 <= len(data) and struct.unpack_from("<h", data, probe)[0] == expected else 8
+        size = vertex_count * stride
+        if cursor + size > len(data):
+            raise PigFormatError("FVF_512: stream exceeds geometry buffer")
+        cursor += size
+        opaque["FVF_512"] = stride
+    if fvf_code & 1024:
+        skip_stream("FVF_1024", 8)
+
+    index_offset = len(data) - index_count * 2
+    if index_offset < cursor:
+        raise PigFormatError("index buffer overlaps vertex streams")
+    indices = struct.unpack_from("<" + "H" * index_count, data, index_offset)
+    if indices and max(indices) >= vertex_count:
+        raise PigFormatError(f"index {max(indices)} exceeds vertex count {vertex_count}")
+    positions = decoded.get("POSITION")
+    if positions:
+        if not all(math.isfinite(value) for point in positions for value in point):
+            raise PigFormatError("POSITION contains non-finite values")
+        decoded["POSITION_MIN"] = [min(point[a] for point in positions) for a in range(3)]
+        decoded["POSITION_MAX"] = [max(point[a] for point in positions) for a in range(3)]
+    decoded["INDICES"] = list(indices)
+    decoded["encoding"] = encodings
+    decoded["opaque_streams"] = opaque
+    decoded["vertex_stream_bytes"] = cursor
+    decoded["index_offset"] = index_offset
+    decoded["alignment_gap_bytes"] = index_offset - cursor
+    return decoded
 
 
 def inspect_pig(
@@ -215,7 +338,21 @@ def inspect_pig(
                             f"{source_name}: invalid compressed geometry sizes "
                             f"{compressed_size}/{uncompressed_size}"
                         )
-                    reader.skip(compressed_size)
+                    compressed_payload = reader.read(compressed_size) if include_geometry else None
+                    geometry_buffer = None
+                    if include_geometry:
+                        try:
+                            import lz4.block
+                        except ImportError as exc:
+                            raise PigFormatError("LZ4 geometry requires optional dependency lz4") from exc
+                        try:
+                            geometry_buffer = lz4.block.decompress(
+                                compressed_payload, uncompressed_size=uncompressed_size
+                            )
+                        except Exception as exc:
+                            raise PigFormatError(f"invalid LZ4 geometry: {exc}") from exc
+                    else:
+                        reader.skip(compressed_size)
                     geometry = {
                         "storage": "lz4",
                         "buffer_bytes": 0,
@@ -228,7 +365,9 @@ def inspect_pig(
                         raise PigFormatError(
                             f"{source_name}: invalid raw geometry size {buffer_size}"
                         )
-                    reader.skip(buffer_size)
+                    geometry_buffer = reader.read(buffer_size) if include_geometry else None
+                    if not include_geometry:
+                        reader.skip(buffer_size)
                     raw_meshes += 1
 
                 for extra_index in range(extra_data_count):
@@ -254,7 +393,7 @@ def inspect_pig(
                             )
                         reader.skip(extra_size)
 
-                meshes.append({
+                mesh_record = {
                     "lod": lod_number,
                     "bitflags": bitflags,
                     "fvf_code": fvf_code,
@@ -271,7 +410,14 @@ def inspect_pig(
                     "separator_byte": separator_byte,
                     "geometry": geometry,
                     "extra_data_records": extra_data_count,
-                })
+                }
+                if include_geometry:
+                    if geometry_buffer is None:
+                        raise PigFormatError(f"{source_name}: geometry buffer missing")
+                    mesh_record["decoded_geometry"] = decode_mesh_buffer(
+                        geometry_buffer, vertex_count, index_count, fvf_code
+                    )
+                meshes.append(mesh_record)
                 total_vertices += vertex_count
                 total_indices += index_count
 
