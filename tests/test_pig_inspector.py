@@ -5,7 +5,9 @@ import zipfile
 
 import pytest
 
-from reckon.pig_inspector import PigFormatError, inspect_pig, inspect_pig_archive
+from reckon.pig_inspector import (
+    PigFormatError, decode_mesh_buffer, inspect_pig, inspect_pig_archive,
+)
 
 
 def _string16(value: str) -> bytes:
@@ -75,3 +77,38 @@ def test_inspect_pig_archive_counts_all_models(tmp_path):
 def test_inspect_pig_rejects_bad_marker():
     with pytest.raises(PigFormatError, match="expected marker"):
         inspect_pig(struct.pack("<ih", 99, 0) + b"\x00\x00\x00")
+
+
+
+def test_decode_mesh_buffer_float_positions_and_indices():
+    positions = struct.pack(
+        "<9f", 1.0, 2.0, 3.0, -1.0, 0.0, 2.0, 0.5, 0.5, 0.5
+    )
+    geometry = struct.pack("<h", 0) + positions + struct.pack("<3H", 0, 1, 2)
+
+    decoded = decode_mesh_buffer(geometry, 3, 3, 1)
+
+    assert decoded["POSITION"] == [
+        [1.0, 2.0, 3.0], [-1.0, 0.0, 2.0], [0.5, 0.5, 0.5]
+    ]
+    assert decoded["INDICES"] == [0, 1, 2]
+    assert decoded["encoding"]["POSITION"] == "float32"
+    assert decoded["POSITION_MIN"] == [-1.0, 0.0, 0.5]
+
+
+def test_decode_mesh_buffer_packed_positions():
+    packed = struct.pack("<12h", 32767, 0, -32767, 0, 0, 32767, 0, 0, -32767, 0, 0, 0)
+    geometry = struct.pack("<h", 0) + packed + struct.pack("<h", 6) + struct.pack("<3H", 0, 1, 2)
+
+    decoded = decode_mesh_buffer(geometry, 3, 3, 1)
+
+    assert decoded["encoding"]["POSITION"] == "int16_normalized"
+    assert decoded["POSITION"][0] == [1.0, 0.0, -1.0]
+    assert decoded["INDICES"] == [0, 1, 2]
+
+
+def test_decode_mesh_buffer_rejects_out_of_range_indices():
+    geometry = struct.pack("<h", 0) + struct.pack("<9f", *([0.0] * 9)) + struct.pack("<3H", 0, 1, 3)
+
+    with pytest.raises(PigFormatError, match="exceeds vertex count"):
+        decode_mesh_buffer(geometry, 3, 3, 1)
