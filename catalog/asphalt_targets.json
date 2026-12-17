@@ -99,7 +99,7 @@
           "reported_size": "83.73 MB",
           "reported_md5": "afdf384f7f4d7b36dc85ea689c20bc29",
           "reported_signer_sha1": "ebb8a6588f7289488f8d30d11dc020bc8d4cfb0c",
-          "trust": "acquired_hash_and_signature_verified",
+          "trust": "third_party_candidate",
           "note": "Acquired into the Reckon Actions artifact. Source MD5, package/version and Gameloft signer have now been independently verified."
         },
         {
@@ -124,7 +124,7 @@
         "signer": "O=Gameloft, L=New York, ST=NewYork, C=US",
         "trust": "third_party_reported_not_independently_verified"
       },
-      "acquisition_status": "acquired_verified",
+      "acquisition_status": "acquired",
       "signature_status": "verified",
       "latest_observed_sources": [
         {
@@ -161,6 +161,22 @@
         "sha256": "fa49bb458d9991a52e5b05126b925be63dfe21a97e359f9d99212a4405131561",
         "signer_sha1": "ebb8a6588f7289488f8d30d11dc020bc8d4cfb0c",
         "signer_sha256": "2173a248e2b11f9760b9167f398b183c92816cf8fc74afd3c64b22eddf50481c",
+        "package_identity_verified": true,
+        "apksigner_verification_passed": true,
+        "github_actions_run_id": 50010784608,
+        "github_actions_artifact_id": 17094214706,
+        "durable_release_status": "pending"
+      },
+      "verification_evidence": {
+        "sha256": "fa49bb458d9991a52e5b05126b925be63dfe21a97e359f9d99212a4405131561",
+        "md5": "afdf384f7f4d7b36dc85ea689c20bc29",
+        "md5_verified_against_source": true,
+        "certificate_sha256": "2173a248e2b11f9760b9167f398b183c92816cf8fc74afd3c64b22eddf50481c",
+        "certificate_sha1": "ebb8a6588f7289488f8d30d11dc020bc8d4cfb0c",
+        "package_id": "com.gameloft.android.ANMP.GloftAGHM",
+        "version_name": "1.8.0a",
+        "version_code": 18001,
+        "size_bytes": 83734337,
         "package_identity_verified": true,
         "apksigner_verification_passed": true,
         "github_actions_run_id": 50010784608,
