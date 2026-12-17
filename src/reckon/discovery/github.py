@@ -3,7 +3,6 @@ from __future__ import annotations
 
 from dataclasses import asdict, dataclass
 import re
-from urllib.parse import quote
 
 import requests
 
@@ -29,9 +28,14 @@ class GitHubReleaseAsset:
         return asdict(self)
 
 
-def discover_repository(owner: str, repository: str, limit: int = 100) -> list[GitHubReleaseAsset]:
+def discover_repository(
+    owner: str, repository: str, limit: int = 100
+) -> list[GitHubReleaseAsset]:
     """List APK-like assets from public releases in one known developer repository."""
-    if not re.fullmatch(r"[A-Za-z0-9_.-]+", owner) or not re.fullmatch(r"[A-Za-z0-9_.-]+", repository):
+    valid_component = r"[A-Za-z0-9_.-]+"
+    if not re.fullmatch(valid_component, owner) or not re.fullmatch(
+        valid_component, repository
+    ):
         raise ValueError("GitHub owner and repository must be plain path components")
     if not 1 <= limit <= 100:
         raise ValueError("limit must be between 1 and 100")
@@ -48,7 +52,9 @@ def discover_repository(owner: str, repository: str, limit: int = 100) -> list[G
             if not name.lower().endswith(APK_SUFFIXES):
                 continue
             digest = asset.get("digest")
-            sha256 = digest.removeprefix("sha256:") if isinstance(digest, str) and digest.startswith("sha256:") else None
+            sha256 = None
+            if isinstance(digest, str) and digest.startswith("sha256:"):
+                sha256 = digest.removeprefix("sha256:")
             results.append(GitHubReleaseAsset(
                 source_id="github-releases",
                 repository=f"{owner}/{repository}",
@@ -77,6 +83,10 @@ def search_repositories(query: str, limit: int = 20) -> list[dict[str, str]]:
     )
     response.raise_for_status()
     return [
-        {"repository": item["full_name"], "url": item["html_url"], "description": item.get("description") or ""}
+        {
+            "repository": item["full_name"],
+            "url": item["html_url"],
+            "description": item.get("description") or "",
+        }
         for item in response.json().get("items", [])
     ]
