@@ -43,7 +43,7 @@ recon acquire org.example.app VERSION_CODE --output ./artifacts
 recon acquire-latest org.example.app --output ./artifacts
 ```
 
-Acquisition currently supports candidates from the pinned F-Droid/IzzyOnDroid signed indexes only. It refuses unverified metadata, non-HTTPS or unapproved hosts, redirects, oversized files and SHA-256 mismatches. It does not acquire arbitrary third-party APKs or access Google Play accounts. For Play-installed applications, install on an authorized device and use `recon acquire-device PACKAGE_ID`; Play may deliver splits and asset packs specific to that device.
+Acquisition currently supports candidates from the pinned F-Droid/IzzyOnDroid signed indexes only. It refuses unverified metadata, non-HTTPS or unapproved hosts, redirects, oversized files and SHA-256 mismatches. It does not acquire arbitrary third-party APKs or access Google Play accounts. For commercial games, the intended primary route is remote acquisition using a public package provider or a reviewed Google Play downloader adapter; see [remote acquisition workflows](docs/ACQUISITION_WORKFLOWS.md). Device extraction remains an optional fallback, not a prerequisite.
 
 ## Inspect an authorized local APK
 
@@ -53,7 +53,7 @@ recon inspect-bundle ./game.xapk --output ./case
 recon acquire-device com.example.game --output ./artifacts/device
 ```
 
-Inspection hashes and inventories the APK container without executing it. `inspect-bundle` inventories XAPK/APKM/APKS/OBB/ZIP containers without extracting members. `acquire-device` pulls installed APK splits and accessible shared OBB files from an authorized, ADB-connected Android device; it does not access private app data. It is not a decompiler and does not reconstruct Java/Kotlin source. JADX, Apktool, Ghidra, runtime instrumentation and automated reconstruction are not yet integrated.
+Inspection hashes and inventories the APK container without executing it. `inspect-bundle` inventories XAPK/APKM/APKS/OBB/ZIP containers without extracting members. `acquire-device` pulls installed APK splits and accessible shared OBB files from an authorized, ADB-connected Android device; it does not access private app data. This is optional and not required for remote acquisition. It is not a decompiler and does not reconstruct Java/Kotlin source. JADX, Apktool, Ghidra, runtime instrumentation and automated reconstruction are not yet integrated.
 
 ## Asphalt benchmark
 
