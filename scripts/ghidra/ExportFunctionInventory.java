@@ -7,6 +7,8 @@ import ghidra.program.model.listing.FunctionIterator;
 import java.io.File;
 import java.io.PrintWriter;
 import java.io.FileWriter;
+import java.util.Set;
+import java.util.TreeSet;
 
 public class ExportFunctionInventory extends GhidraScript {
     private String clean(String value) {
@@ -28,7 +30,7 @@ public class ExportFunctionInventory extends GhidraScript {
         int selected = 0;
         int completed = 0;
         try (PrintWriter writer = new PrintWriter(new FileWriter(output))) {
-            writer.println("entry\tname\tbody_bytes\tthunk\texternal\tprototype\tdecompile_status");
+            writer.println("entry\tname\tbody_bytes\tthunk\texternal\tprototype\tdecompile_status\tdirect_callees");
             FunctionIterator functions = currentProgram.getFunctionManager().getFunctions(true);
             while (functions.hasNext()) {
                 Function function = functions.next();
@@ -40,6 +42,7 @@ public class ExportFunctionInventory extends GhidraScript {
                     ".*(JNI_OnLoad|NativeInit|GL2JNILib_(init|step|setPaths|resize)|GameInstaller|GDRMPolicy|GameAPI|NIAP|Asset|Load).*"
                 );
                 String status = "not_selected";
+                String callees = "";
                 if (target && selected < 300 && !function.isExternal()) {
                     selected++;
                     DecompileResults result = decompiler.decompileFunction(
@@ -51,12 +54,22 @@ public class ExportFunctionInventory extends GhidraScript {
                     } else {
                         status = "decompile_incomplete";
                     }
+                    try {
+                        Set<Function> targets = function.getCalledFunctions(monitor);
+                        TreeSet<String> names = new TreeSet<String>();
+                        for (Function targetFunction : targets) {
+                            names.add(targetFunction.getName());
+                        }
+                        callees = String.join(";", names);
+                    } catch (Exception callError) {
+                        callees = "call_graph_unresolved";
+                    }
                 }
                 writer.printf(
                     "%s\t%s\t%d\t%b\t%b\t%s\t%s%n",
                     function.getEntryPoint(), clean(name), bodyBytes,
                     function.isThunk(), function.isExternal(),
-                    clean(prototype), status
+                    clean(prototype), status, clean(callees)
                 );
             }
             writer.printf("# totals\t%d\tselected=%d\tdecompiled=%d%n",
