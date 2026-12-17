@@ -6,9 +6,9 @@ from reckon.discovery.registry import list_sources
 def test_registry_has_multiple_independent_source_types():
     sources = {item["source_id"]: item for item in list_sources()}
     expected = {"fdroid-official", "fdroid-archive", "izzyondroid"}
-    expected |= {"github-releases", "apkmirror"}
+    expected |= {"github-releases", "apkmirror", "apkcombo", "packrat"}
     assert expected <= set(sources)
-    assert sources["apkmirror"]["automatic_acquisition"] is False
+    assert sources["apkmirror"]["automatic_acquisition"] is False\n    assert sources["apkcombo"]["automatic_acquisition"] is False\n    assert sources["packrat"]["automatic_acquisition"] is True
     assert sources["github-releases"]["metadata_verification"] != "signed-index"
 
 
@@ -104,3 +104,45 @@ def test_all_signed_catalogue_sources_unavailable_is_explicit(monkeypatch):
     import pytest
     with pytest.raises(RuntimeError, match="All signed catalogue sources failed"):
         fdroid.discover(query="example")
+
+
+
+def test_apkcombo_rejects_wrong_package_page(monkeypatch):
+    import pytest
+    from reckon.discovery.remote_sources import discover_apkcombo
+
+    class Response:
+        status_code = 200
+        text = '{"packageName":"com.gameloft.android.GloftANPH"}'
+
+        def raise_for_status(self):
+            pass
+
+    monkeypatch.setattr(
+        "reckon.discovery.remote_sources.requests.get", lambda *a, **k: Response()
+    )
+    with pytest.raises(ValueError, match="does not match"):
+        discover_apkcombo("com.gameloft.android.ANMP.GloftAGHM")
+
+
+def test_apkcombo_reads_exact_package_page(monkeypatch):
+    from reckon.discovery.remote_sources import discover_apkcombo
+
+    class Response:
+        status_code = 200
+        text = (
+            '<title>Asphalt Nitro</title>'
+            '{"packageName":"com.gameloft.android.ANMP.GloftAGHM",'
+            '"versionName":"1.8.0a","sha256":"' + "a" * 64 + '"}'
+        )
+
+        def raise_for_status(self):
+            pass
+
+    monkeypatch.setattr(
+        "reckon.discovery.remote_sources.requests.get", lambda *a, **k: Response()
+    )
+    result = discover_apkcombo("com.gameloft.android.ANMP.GloftAGHM")
+    assert result[0].package_id == "com.gameloft.android.ANMP.GloftAGHM"
+    assert result[0].version == "1.8.0a"
+    assert result[0].reported_sha256 == "a" * 64
