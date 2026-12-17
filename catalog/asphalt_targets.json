@@ -410,6 +410,31 @@
             "Nevada"
           ],
           "schema_and_entity_index_export": "pending_artifact"
+        },
+        "pig_analysis": {
+          "status": "all_files_metadata_parsed",
+          "workflow_run_id": 50021855024,
+          "pig_file_count": 379,
+          "parse_success_count": 379,
+          "parse_failure_count": 0,
+          "total_nodes": 3751,
+          "total_objects": 1237,
+          "total_meshes": 2713,
+          "total_vertices": 793911,
+          "total_indices": 2600418,
+          "unique_materials": 287,
+          "unique_textures": 167,
+          "raw_meshes": 2713,
+          "compressed_meshes": 0,
+          "geometry_vertex_decode_status": "not_implemented",
+          "trailer_anomaly": {
+            "file": "models/camera_mainmenu.pig",
+            "trailing_bytes": 115,
+            "printable_strings": [
+              "Camera_MainMenu",
+              "Camera_MainMenu-camera"
+            ]
+          }
         }
       }
     }
