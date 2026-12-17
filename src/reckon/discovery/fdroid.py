@@ -114,7 +114,9 @@ def _candidates_from_index(
                 continue
             apk_url = urljoin(repo_url, apk_name)
             parsed = urlparse(apk_url)
-            if parsed.scheme != "https" or parsed.hostname not in {"f-droid.org", "apt.izzysoft.de"}:
+            if parsed.scheme != "https" or parsed.hostname not in {
+                "f-droid.org", "apt.izzysoft.de"
+            }:
                 continue
             found.append(
                 PackageCandidate(
@@ -133,7 +135,10 @@ def _candidates_from_index(
 
 
 def discover(
-    query: str | None = None, limit: int = 200, include_archive: bool = True, include_izzy: bool = True
+    query: str | None = None,
+    limit: int = 200,
+    include_archive: bool = True,
+    include_izzy: bool = True,
 ) -> list[PackageCandidate]:
     """Discover versions from independently pinned F-Droid and IzzyOnDroid signed indexes."""
     if limit < 1 or limit > 250000:
