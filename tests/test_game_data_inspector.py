@@ -28,7 +28,11 @@ def test_summarizes_game_data_assets_and_profiles_without_extraction(tmp_path):
         archive.writestr("models/car_test.pig", b"model")
         archive.writestr("models/road.pig", b"model")
         archive.writestr("textures/road.sbsbin", b"\xb1SSBtexture")
-        archive.writestr("collisions/car.shapedef", b'<def><shape name="box" type="box" length="4.0" width="2.0" /></def>')
+        shape_xml = (
+            b'<def><shape name="box" type="box" length="4.0" '
+            b'width="2.0" /></def>'
+        )
+        archive.writestr("collisions/car.shapedef", shape_xml)
         archive.writestr("gameprofiles/gameprofiles.json", json.dumps(profiles))
         archive.writestr("misc/GameOptions.json", json.dumps(options))
 
