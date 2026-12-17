@@ -46,6 +46,65 @@ jobs:
         run: |
           recon analyze-apk artifacts/asphalt-nitro-1.8.0a/asphalt-nitro-1.8.0a-18001.apk \
             --output reports/asphalt-nitro-1.8.0a
+      - name: Extract selected native libraries and embedded game-data archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import pathlib, zipfile
+          apk = pathlib.Path("artifacts/asphalt-nitro-1.8.0a/asphalt-nitro-1.8.0a-18001.apk")
+          root = pathlib.Path("reports/asphalt-nitro-1.8.0a")
+          with zipfile.ZipFile(apk) as archive:
+              selected = [
+                  name for name in archive.namelist()
+                  if name.startswith("lib/arm64-v8a/") and name.endswith(".so")
+              ]
+              selected += [
+                  name for name in archive.namelist()
+                  if name == "assets/data01.zip"
+              ]
+              for name in selected:
+                  path = pathlib.PurePosixPath(name)
+                  if path.is_absolute() or ".." in path.parts or "\\" in name:
+                      raise SystemExit(f"Unsafe APK member path: {name}")
+                  target = root / "extracted" / path
+                  target.parent.mkdir(parents=True, exist_ok=True)
+                  with archive.open(name) as src, target.open("wb") as dst:
+                      while chunk := src.read(1024 * 1024):
+                          dst.write(chunk)
+          print(f"Extracted {len(selected)} selected analysis members; nothing executed.")
+          PY
+      - name: Inspect embedded game-data ZIP
+        run: |
+          recon inspect-bundle reports/asphalt-nitro-1.8.0a/extracted/assets/data01.zip \
+            --output reports/asphalt-nitro-1.8.0a/data01-inspection
+      - name: Inspect ARM64 native libraries
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p reports/asphalt-nitro-1.8.0a/native-analysis
+          for LIB in reports/asphalt-nitro-1.8.0a/extracted/lib/arm64-v8a/*.so; do
+            NAME="$(basename "$LIB")"
+            readelf -h -d "$LIB" > "reports/asphalt-nitro-1.8.0a/native-analysis/$NAME.elf.txt"
+            nm -D --defined-only "$LIB" > "reports/asphalt-nitro-1.8.0a/native-analysis/$NAME.symbols.txt" 2>&1 || true
+            strings -a "$LIB" | grep -Eai 'https?://|gameloft|asphalt|quickjs|\\.obb|\\.pak|\\.zip|asset|patch|update|server|endpoint' \
+              | head -n 200 > "reports/asphalt-nitro-1.8.0a/native-analysis/$NAME.indicators.txt" || true
+          done
+          python - <<'PY'
+          import json, pathlib, re
+          from urllib.parse import urlsplit
+          root = pathlib.Path("reports/asphalt-nitro-1.8.0a/native-analysis")
+          hosts = set()
+          for file in root.glob("*.indicators.txt"):
+              for line in file.read_text(errors="replace").splitlines():
+                  for url in re.findall(r"https?://[^\\s\\"'<>]+", line, re.I):
+                      parsed = urlsplit(url)
+                      if parsed.hostname:
+                          hosts.add(parsed.hostname.lower())
+          (root / "network-host-candidates.json").write_text(
+              json.dumps(sorted(hosts), indent=2)
+          )
+          PY
       - name: Set up Android SDK analysis tools
         uses: android-actions/setup-android@v3
         with:
