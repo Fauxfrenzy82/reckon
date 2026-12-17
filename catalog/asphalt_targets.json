@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "generated_at": "2026-12-17",
-  "status": "catalogued_not_binary_verified",
+  "status": "acquired_verified",
   "publisher": "Gameloft SE",
   "policy": "Third-party archive metadata is a lead only. Do not label an APK verified until Reckon acquires the bytes, checks package/version metadata, computes SHA-256, and verifies the APK signing certificate.",
   "targets": [
@@ -99,8 +99,8 @@
           "reported_size": "83.73 MB",
           "reported_md5": "afdf384f7f4d7b36dc85ea689c20bc29",
           "reported_signer_sha1": "ebb8a6588f7289488f8d30d11dc020bc8d4cfb0c",
-          "trust": "third_party_candidate",
-          "note": "Public AM5 listing exposes a normal SharePoint-hosted APK download link. Provider metadata and MD5 are leads only; downloaded bytes and signer remain unverified."
+          "trust": "acquired_hash_and_signature_verified",
+          "note": "Acquired into the Reckon Actions artifact. Source MD5, package/version and Gameloft signer have now been independently verified."
         },
         {
           "source": "APKMirror",
@@ -124,8 +124,8 @@
         "signer": "O=Gameloft, L=New York, ST=NewYork, C=US",
         "trust": "third_party_reported_not_independently_verified"
       },
-      "acquisition_status": "not_acquired",
-      "signature_status": "not_verified",
+      "acquisition_status": "acquired_verified",
+      "signature_status": "verified",
       "latest_observed_sources": [
         {
           "source": "APKMirror",
@@ -149,7 +149,24 @@
           "trust": "third_party_checksum_claim"
         }
       ],
-      "acquisition_workflow": "recon acquire-asphalt-nitro --output ./artifacts/asphalt-nitro-1.8.0a"
+      "acquisition_workflow": "recon acquire-asphalt-nitro --output ./artifacts/asphalt-nitro-1.8.0a",
+      "verified_artifact": {
+        "source": "AM5",
+        "version_name": "1.8.0a",
+        "version_code": 18001,
+        "package_id": "com.gameloft.android.ANMP.GloftAGHM",
+        "size_bytes": 83734337,
+        "md5": "afdf384f7f4d7b36dc85ea689c20bc29",
+        "md5_verified_against_source": true,
+        "sha256": "fa49bb458d9991a52e5b05126b925be63dfe21a97e359f9d99212a4405131561",
+        "signer_sha1": "ebb8a6588f7289488f8d30d11dc020bc8d4cfb0c",
+        "signer_sha256": "2173a248e2b11f9760b9167f398b183c92816cf8fc74afd3c64b22eddf50481c",
+        "package_identity_verified": true,
+        "apksigner_verification_passed": true,
+        "github_actions_run_id": 50010784608,
+        "github_actions_artifact_id": 17094214706,
+        "durable_release_status": "pending"
+      }
     }
   ]
 }
