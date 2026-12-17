@@ -20,6 +20,7 @@ PACKAGE_ID = "com.gameloft.android.ANMP.GloftAGHM"
 VERSION_NAME = "1.8.0a"
 VERSION_CODE = 18001
 MAX_BYTES = 256 * 1024 * 1024
+EXPECTED_MD5 = "afdf384f7f4d7b36dc85ea689c20bc29"
 ALLOWED_HOST_SUFFIX = ".sharepoint.com"
 UA = "Reckon-Research/0.5 (+https://github.com/Fauxfrenzy82/reckon)"
 
@@ -57,6 +58,7 @@ def acquire_asphalt_nitro_am5(output_dir: Path, timeout: int = 120) -> dict[str,
     target = output_dir / "asphalt-nitro-1.8.0a-18001.apk"
     fd, temp_name = tempfile.mkstemp(prefix=".reckon-nitro-", suffix=".part", dir=output_dir)
     digest = hashlib.sha256()
+    md5_digest = hashlib.md5(usedforsecurity=False)
     total = 0
     try:
         import os
@@ -81,12 +83,18 @@ def acquire_asphalt_nitro_am5(output_dir: Path, timeout: int = 120) -> dict[str,
                     if total > MAX_BYTES:
                         raise ValueError("APK exceeded the 256 MiB safety ceiling")
                     digest.update(chunk)
+                    md5_digest.update(chunk)
                     stream.write(chunk)
         if total < 1024 * 1024:
             raise ValueError("Downloaded response is too small to be the expected APK")
         with Path(temp_name).open("rb") as downloaded:
             if downloaded.read(4) != b"PK\\x03\\x04":
                 raise ValueError("Downloaded response is not a ZIP-based APK")
+        actual_md5 = md5_digest.hexdigest()
+        if actual_md5 != EXPECTED_MD5:
+            raise ValueError(
+                f"Downloaded APK MD5 mismatch: expected {EXPECTED_MD5}, got {actual_md5}"
+            )
         os.replace(temp_name, target)
     except Exception:
         Path(temp_name).unlink(missing_ok=True)
@@ -102,6 +110,8 @@ def acquire_asphalt_nitro_am5(output_dir: Path, timeout: int = 120) -> dict[str,
         "path": str(target),
         "size_bytes": total,
         "sha256": digest.hexdigest(),
+        "md5": actual_md5,
+        "source_md5_verified": True,
         "status": "downloaded_unverified",
         "verification_required": [
             "parse AndroidManifest.xml and confirm package/version",
