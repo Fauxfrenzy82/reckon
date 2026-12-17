@@ -409,7 +409,18 @@
             "Menu",
             "Nevada"
           ],
-          "schema_and_entity_index_export": "pending_artifact"
+          "schema_and_entity_index_export": "pending_artifact",
+          "library_entity_class_counts": {
+            "CarDef": 53,
+            "CarPhysicsDef": 53,
+            "CarChassisDef": 54,
+            "CarVisualDef": 525,
+            "Material": 1910,
+            "CarFilter": 64,
+            "BreakableDef": 24,
+            "PhysicsMaterialDef": 37
+          },
+          "entity_index_export": "full entity names, property names and selected model/physics/collision references"
         },
         "pig_analysis": {
           "status": "all_files_metadata_parsed",
