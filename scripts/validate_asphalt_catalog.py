@@ -25,6 +25,16 @@ def main() -> int:
         raise SystemExit("Duplicate package_id in Asphalt catalogue")
     if set(packages) != EXPECTED:
         raise SystemExit(f"Expected exactly the three benchmark package IDs; found {packages}")
+    nitro = next(
+        item for item in targets
+        if item.get("package_id") == "com.gameloft.android.ANMP.GloftAGHM"
+    )
+    if (
+        nitro.get("latest_observed_version") != "1.8.0a"
+        or nitro.get("latest_observed_version_code") != 18001
+    ):
+        raise SystemExit("Asphalt Nitro baseline must remain pinned to 1.8.0a / 18001")
+
     for target in targets:
         if target.get("acquisition_status") not in {"not_acquired", "acquired"}:
             raise SystemExit(f"Invalid acquisition_status for {target.get('id')}")
