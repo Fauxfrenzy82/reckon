@@ -70,7 +70,7 @@ SOURCES = (
         "local-cli-adapter", "play-delivery-integrity-and-apk-signature-review",
         True,
         "Optional local Google Play acquisition adapter; requires user-supplied account access.",
-        "https://github.com/hashemi/packrat",
+        "https://github.com/sp00nznet/Packrat",
     ),
 )
 
