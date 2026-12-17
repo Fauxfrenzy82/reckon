@@ -80,16 +80,24 @@ def acquire_packrat(
         raise RuntimeError(
             f"Packrat failed ({completed.returncode}): {(completed.stderr or completed.stdout)[-2000:]}"
         )
+    package_root = output_dir / "apps" / package_id
     files = sorted(
-        p for p in output_dir.rglob("*")
+        p for p in package_root.rglob("*")
         if p.is_file() and p.suffix.lower() in {".apk", ".xapk", ".apkm", ".apks", ".obb"}
-    )
+    ) if package_root.exists() else []
     if not files:
         raise RuntimeError("Packrat completed but no package artifacts were found")
     artifacts = []
     for path in files:
-        digest = hashlib.sha256(path.read_bytes()).hexdigest()
-        artifacts.append({"path": str(path), "size": path.stat().st_size, "sha256": digest})
+        hasher = hashlib.sha256()
+        with path.open("rb") as stream:
+            for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+                hasher.update(chunk)
+        artifacts.append({
+            "path": str(path),
+            "size": path.stat().st_size,
+            "sha256": hasher.hexdigest(),
+        })
     report = {
         "source": "packrat",
         "package_id": package_id,
