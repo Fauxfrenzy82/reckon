@@ -820,8 +820,12 @@ def export_pig_archive(archive_path: Path, output_dir: Path) -> dict[str, Any]:
                     )
                     lod_mesh_count += 1
 
+            scene_offset = len(gltf_nodes)
+            for node in scene_nodes:
+                if "children" in node:
+                    node["children"] = [child + scene_offset for child in node["children"]]
             gltf_nodes.extend(scene_nodes)
-            scene_roots = [index + len(gltf_nodes) - len(scene_nodes) for index in roots]
+            scene_roots = [index + scene_offset for index in roots]
             scenes.append({
                 "name": f"LOD {lod_number}",
                 "nodes": scene_roots,
