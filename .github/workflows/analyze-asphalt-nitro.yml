@@ -62,6 +62,13 @@ jobs:
           "$ANALYZER" manifest min-sdk "$APK" > reports/asphalt-nitro-1.8.0a/min-sdk.txt
           "$ANALYZER" manifest target-sdk "$APK" > reports/asphalt-nitro-1.8.0a/target-sdk.txt
           "$ANALYZER" dex list "$APK" > reports/asphalt-nitro-1.8.0a/dex-list.txt
+      - name: Preserve first-pass structural evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: asphalt-nitro-1.8.0a-first-pass
+          path: reports/asphalt-nitro-1.8.0a/
+          if-no-files-found: error
+          retention-days: 90
       - name: Download pinned JADX CLI
         run: |
           curl --fail --location --retry 3 \
@@ -75,7 +82,7 @@ jobs:
         env:
           JAVA_OPTS: -Xmx4g
         run: |
-          /opt/jadx/bin/jadx --no-res --threads-count 2 \
+          timeout 20m /opt/jadx/bin/jadx --no-res --threads-count 2 \
             --output-dir reports/asphalt-nitro-1.8.0a/jadx \
             artifacts/asphalt-nitro-1.8.0a/asphalt-nitro-1.8.0a-18001.apk \
             2>&1 | tee reports/asphalt-nitro-1.8.0a/jadx.log
