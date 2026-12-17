@@ -132,6 +132,10 @@ Static strings in the ARM64 core library include these hostnames:
 
 These are static host candidates only. They are not evidence of current DNS resolution, successful API calls, server availability or current game-service compatibility.
 
+### Java/DEX reconstruction
+
+JADX 1.5.7 completed its pass and produced 25,572 Java source files from the APK. It reported 1,895 error lines, so the output is a partial reconstruction rather than a clean source recovery. The largest recovered package groups are third-party SDKs (Google Ads, Facebook Ads, Didomi, Tapjoy and measurement/mediation libraries). The analysis workflow now keeps source output ephemeral and preserves structural inventories only; the next pass narrows the inventory to the Gameloft application namespace and native bridge declarations.
+
 ## 5. Immediate research priorities
 
 1. **Decode the custom asset formats.** Start with .bclara, .blibclara, .pig, .sbsbin and .bgin; establish magic bytes, version fields, endianness, compression, indexes and cross-references before writing converters.
