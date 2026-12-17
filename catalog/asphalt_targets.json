@@ -297,7 +297,11 @@
           "medium_confidence_candidates": 6,
           "low_confidence_candidates": 2,
           "no_candidate": 2,
-          "all_mappings_verified": false
+          "all_mappings_verified": false,
+          "unmatched_vehicle_models": [
+            "car_shadow.pig",
+            "car_mitsubishi_lancer_evox_opt.pig"
+          ]
         }
       }
     }
