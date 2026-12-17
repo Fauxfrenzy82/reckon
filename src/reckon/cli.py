@@ -24,13 +24,28 @@ def discover(
     limit: int = typer.Option(
         200, min=1, max=250000, help="Maximum package versions to return."
     ),
+    acquire_package: str | None = typer.Option(
+        None, "--acquire-package", help="Also acquire the latest indexed version of this package."
+    ),
+    output: Path = typer.Option(
+        Path("./artifacts"), "--output", "-o", help="Artifact directory for optional acquisition."
+    ),
 ) -> None:
-    """Discover app versions from F-Droid's cryptographically verified catalogue."""
+    """Discover signed catalogue versions and optionally acquire one package in the same pass."""
     try:
         candidates = discover_fdroid(query=query, limit=limit)
+        result: dict[str, object] = {"candidates": [item.as_dict() for item in candidates]}
+        if acquire_package:
+            matches = [item for item in candidates if item.package_id == acquire_package]
+            if not matches:
+                raise ValueError(
+                    f"Package ID {acquire_package!r} was not present in the verified catalogue."
+                )
+            latest = max(matches, key=lambda item: item.version_code)
+            result["acquisition"] = acquire_apk(latest, output)
+        typer.echo(json.dumps(result, indent=2))
     except Exception as exc:
-        raise typer.BadParameter(f"F-Droid discovery failed: {exc}") from exc
-    typer.echo(json.dumps([item.as_dict() for item in candidates], indent=2))
+        raise typer.BadParameter(f"F-Droid discovery/acquisition failed: {exc}") from exc
 
 
 @app.command()
