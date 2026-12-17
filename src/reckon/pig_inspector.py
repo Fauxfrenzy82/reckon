@@ -286,6 +286,7 @@ def inspect_pig(data: bytes, source_name: str = "<memory>") -> dict[str, Any]:
 
     trailing_bytes = reader.size - reader.offset
     return {
+        "status": "parsed",
         "source": source_name,
         "size_bytes": reader.size,
         "header_marker": PIG_MARKER,
