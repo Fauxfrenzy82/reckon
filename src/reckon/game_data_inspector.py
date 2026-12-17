@@ -121,6 +121,13 @@ def inspect_game_data(path: str | Path) -> dict[str, Any]:
                     "verified_mapping": False,
                 })
 
+        mapped_vehicle_models = {
+            item["vehicle_model"] for item in vehicle_collision_candidates
+        }
+        unmatched_vehicle_models = sorted(
+            set(vehicle_models) - mapped_vehicle_models
+        )
+
         gameprofiles = None
         gameoptions = None
         sns = None
@@ -278,6 +285,7 @@ def inspect_game_data(path: str | Path) -> dict[str, Any]:
             "vehicle_model_count": len(vehicle_models),
             "vehicle_model_samples": [PurePosixPath(name).name for name in vehicle_models[:100]],
             "vehicle_collision_candidates": vehicle_collision_candidates,
+            "vehicle_models_without_collision_candidate": unmatched_vehicle_models,
             "configuration": {
                 "gameprofiles": gameprofiles,
                 "game_options": gameoptions,
