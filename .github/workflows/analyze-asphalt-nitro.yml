@@ -86,6 +86,61 @@ jobs:
             --output reports/asphalt-nitro-1.8.0a/data01-inspection
           recon inspect-game-data reports/asphalt-nitro-1.8.0a/extracted/assets/data01.zip \
             --output reports/asphalt-nitro-1.8.0a/data01-inspection
+      - name: Probe embedded Musepack and Ogg audio
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! command -v ffprobe >/dev/null 2>&1; then
+            sudo apt-get update
+            sudo apt-get install -y ffmpeg
+          fi
+          python - <<'PY'
+          import collections, json, pathlib, subprocess, tempfile, zipfile
+          archive_path = "reports/asphalt-nitro-1.8.0a/extracted/assets/data01.zip"
+          results = []
+          with zipfile.ZipFile(archive_path) as archive, tempfile.TemporaryDirectory() as temp:
+              for name in archive.namelist():
+                  if not name.lower().endswith((".mpc", ".ogg")):
+                      continue
+                  suffix = pathlib.Path(name).suffix.lower()
+                  sample = pathlib.Path(temp) / f"{len(results)}{suffix}"
+                  with archive.open(name) as source, sample.open("wb") as target:
+                      while chunk := source.read(1024 * 1024):
+                          target.write(chunk)
+                  proc = subprocess.run(
+                      [
+                          "ffprobe", "-v", "error", "-show_entries",
+                          "stream=codec_name,codec_long_name,sample_rate,channels,channel_layout",
+                          "-of", "json", str(sample),
+                      ],
+                      capture_output=True, text=True, check=False,
+                  )
+                  if proc.returncode:
+                      results.append({"file": name, "probe_error": proc.stderr[:500]})
+                      continue
+                  streams = json.loads(proc.stdout).get("streams", [])
+                  stream = streams[0] if streams else {}
+                  results.append({
+                      "file": name,
+                      "codec": stream.get("codec_name"),
+                      "sample_rate": stream.get("sample_rate"),
+                      "channels": stream.get("channels"),
+                      "channel_layout": stream.get("channel_layout"),
+                  })
+          report = {
+              "files_probed": len(results),
+              "codec_counts": dict(collections.Counter(x.get("codec", "error") for x in results)),
+              "sample_rate_counts": dict(collections.Counter(x.get("sample_rate", "unknown") for x in results)),
+              "channel_counts": dict(collections.Counter(str(x.get("channels", "unknown")) for x in results)),
+              "probe_errors": [x for x in results if "probe_error" in x],
+              "files": results,
+          }
+          pathlib.Path("reports/asphalt-nitro-1.8.0a/audio-format-inventory.json").write_text(
+              json.dumps(report, indent=2)
+          )
+          if report["probe_errors"]:
+              raise SystemExit("One or more game audio assets could not be parsed")
+          PY
       - name: Inspect ARM64 native libraries
         shell: bash
         run: |
@@ -426,6 +481,7 @@ jobs:
               "- dex-class-existence.json, java-bridge-call-map.json: installer/DRM presence and Java-to-native call map.",
               "- data01-inspection/: embedded game-data and collision-shape inventory.",
               "- native-analysis/: ELF headers, dynamic symbols and filtered native string indicators.",
+              "- audio-format-inventory.json: FFprobe results for every embedded .mpc and .ogg file.",
               "- decompiled-code-inventory.json: Gameloft class/method inventory and decompiler error summary.",
               "- JADX source is generated transiently for analysis and removed before artifact upload.",
           ]
