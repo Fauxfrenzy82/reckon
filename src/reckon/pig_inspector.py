@@ -6,6 +6,7 @@ never executes model payloads.
 
 from __future__ import annotations
 
+import hashlib
 import io
 import math
 import re
@@ -225,6 +226,7 @@ def decode_mesh_buffer(
     decoded["vertex_stream_bytes"] = cursor
     decoded["index_offset"] = index_offset
     decoded["alignment_gap_bytes"] = index_offset - cursor
+    decoded["opaque_tail"] = data[cursor:index_offset]
     return decoded
 
 
@@ -544,6 +546,7 @@ def inspect_pig_geometry_archive(archive_path: Path) -> dict[str, Any]:
                     for name, stride in decoded["opaque_streams"].items():
                         key = f"{name}:{stride}bytes_per_vertex"
                         opaque_stream_counts[key] = opaque_stream_counts.get(key, 0) + 1
+                    opaque_tail = decoded.pop("opaque_tail", b"")
                     gap = str(decoded["alignment_gap_bytes"])
                     alignment_gaps[gap] = alignment_gaps.get(gap, 0) + 1
                     mesh["geometry_decode"] = {
@@ -556,6 +559,12 @@ def inspect_pig_geometry_archive(archive_path: Path) -> dict[str, Any]:
                         "index_offset": decoded["index_offset"],
                         "alignment_gap_bytes": decoded["alignment_gap_bytes"],
                         "indices_validated": True,
+                        "opaque_tail_bytes": len(opaque_tail),
+                        "opaque_tail_sha256": hashlib.sha256(opaque_tail).hexdigest(),
+                        "opaque_tail_classification": (
+                            "unclassified_vertex_data_candidate"
+                            if len(opaque_tail) > 16 else "alignment_or_padding"
+                        ),
                     }
     report["geometry_decode"] = {
         "status": (
