@@ -1,0 +1,129 @@
+name: Analyze Asphalt Nitro baseline
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "src/reckon/static_analysis.py"
+      - "src/reckon/cli.py"
+      - "tests/test_static_analysis.py"
+      - ".github/workflows/analyze-asphalt-nitro.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: asphalt-nitro-static-analysis
+  cancel-in-progress: false
+
+jobs:
+  analyze:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Install Reckon
+        run: python -m pip install -e ".[dev]"
+      - name: Download immutable verified baseline
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts/asphalt-nitro-1.8.0a reports/asphalt-nitro-1.8.0a
+          curl --fail --location --retry 3 \
+            "https://github.com/Fauxfrenzy82/reckon/releases/download/baseline-asphalt-nitro-1.8.0a/asphalt-nitro-1.8.0a-18001.apk" \
+            -o artifacts/asphalt-nitro-1.8.0a/asphalt-nitro-1.8.0a-18001.apk
+          echo "fa49bb458d9991a52e5b05126b925be63dfe21a97e359f9d99212a4405131561  artifacts/asphalt-nitro-1.8.0a/asphalt-nitro-1.8.0a-18001.apk" | sha256sum --check
+      - name: Run Reckon static inventory
+        run: |
+          recon analyze-apk artifacts/asphalt-nitro-1.8.0a/asphalt-nitro-1.8.0a-18001.apk \
+            --output reports/asphalt-nitro-1.8.0a
+      - name: Set up Android SDK analysis tools
+        uses: android-actions/setup-android@v3
+        with:
+          packages: 'cmdline-tools;latest build-tools;36.0.0'
+      - name: Decode Android package metadata
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK="artifacts/asphalt-nitro-1.8.0a/asphalt-nitro-1.8.0a-18001.apk"
+          ANALYZER="$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer"
+          "$ANALYZER" apk summary "$APK" > reports/asphalt-nitro-1.8.0a/apk-summary.txt
+          "$ANALYZER" manifest print "$APK" > reports/asphalt-nitro-1.8.0a/AndroidManifest.xml
+          "$ANALYZER" manifest permissions "$APK" > reports/asphalt-nitro-1.8.0a/permissions.txt
+          "$ANALYZER" manifest min-sdk "$APK" > reports/asphalt-nitro-1.8.0a/min-sdk.txt
+          "$ANALYZER" manifest target-sdk "$APK" > reports/asphalt-nitro-1.8.0a/target-sdk.txt
+          "$ANALYZER" dex list "$APK" > reports/asphalt-nitro-1.8.0a/dex-list.txt
+      - name: Download pinned JADX CLI
+        run: |
+          curl --fail --location --retry 3 \
+            https://github.com/skylot/jadx/releases/download/v1.5.7/jadx-1.5.7.zip \
+            -o /tmp/jadx.zip
+          mkdir -p /opt/jadx
+          unzip -q /tmp/jadx.zip -d /opt/jadx
+          chmod +x /opt/jadx/bin/jadx
+          /opt/jadx/bin/jadx --version
+      - name: Decompile DEX to reviewable Java source
+        env:
+          JAVA_OPTS: -Xmx4g
+        run: |
+          /opt/jadx/bin/jadx --no-res --threads-count 2 \
+            --output-dir reports/asphalt-nitro-1.8.0a/jadx \
+            artifacts/asphalt-nitro-1.8.0a/asphalt-nitro-1.8.0a-18001.apk \
+            2>&1 | tee reports/asphalt-nitro-1.8.0a/jadx.log
+      - name: Generate code inventory and analysis notes
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          root = Path("reports/asphalt-nitro-1.8.0a")
+          source = root / "jadx" / "sources"
+          java = sorted(source.rglob("*.java")) if source.exists() else []
+          packages = {}
+          for file in java:
+              rel = file.relative_to(source)
+              key = ".".join(rel.parts[:-1])
+              packages[key] = packages.get(key, 0) + 1
+          inventory = {
+              "jadx_java_files": len(java),
+              "top_packages": sorted(packages.items(), key=lambda x: x[1], reverse=True)[:100],
+              "jadx_output_present": source.exists(),
+          }
+          (root / "decompiled-code-inventory.json").write_text(json.dumps(inventory, indent=2))
+          notes = [
+              "# Asphalt Nitro 1.8.0a — first static-analysis pass",
+              "",
+              "This is static analysis only. The APK was not executed.",
+              "",
+              "## Evidence boundaries",
+              "- The APK SHA-256 was checked against the pinned verified release before analysis.",
+              "- Android package metadata and permissions are recorded separately.",
+              "- JADX output is a best-effort reconstruction, not original source code.",
+              "- Decompiled Java may be incomplete or misleading where obfuscation or unsupported bytecode is present.",
+              "- Native .so libraries require a separate native-analysis pass.",
+              "- This pass does not claim runtime behavior, network endpoints, server compatibility or game-data completeness.",
+              "",
+              "## Files",
+              "- static-analysis.json: Reckon archive and binary inventory.",
+              "- apk-summary.txt, AndroidManifest.xml, permissions.txt: Android package metadata.",
+              "- dex-list.txt: DEX inventory.",
+              "- decompiled-code-inventory.json: decompiler output inventory.",
+              "- jadx/: best-effort decompiled source.",
+          ]
+          (root / "README-analysis.md").write_text("\n".join(notes) + "\n")
+          PY
+      - name: Upload static analysis dossier
+        uses: actions/upload-artifact@v4
+        with:
+          name: asphalt-nitro-1.8.0a-static-analysis
+          path: reports/asphalt-nitro-1.8.0a/
+          if-no-files-found: error
+          retention-days: 90
