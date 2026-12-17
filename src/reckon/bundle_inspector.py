@@ -62,7 +62,10 @@ def inspect_bundle(path: str, *, max_size_bytes: int = 20 * 1024**3) -> dict[str
                 member_suffix = PurePosixPath(lower).suffix
                 if info.compress_size == 0 and info.file_size:
                     suspicious.append(name)
-                elif info.compress_size and info.file_size / info.compress_size > MAX_COMPRESSION_RATIO:
+                elif (
+                    info.compress_size
+                    and info.file_size / info.compress_size > MAX_COMPRESSION_RATIO
+                ):
                     suspicious.append(name)
                 if member_suffix == ".apk":
                     apk_members.append(name)
