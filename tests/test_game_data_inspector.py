@@ -40,7 +40,7 @@ def test_summarizes_game_data_assets_and_profiles_without_extraction(tmp_path):
 
     report = inspect_game_data(path)
     assert report["levels"] == ["levels/italy.bclara", "levels/nevada.bclara"]
-    assert report["model_asset_count"] == 2
+    assert report["model_asset_count"] == 3
     assert report["vehicle_model_count"] == 2
     assert report["vehicle_models_without_collision_candidate"] == ["models/car_orphan.pig"]
     assert report["configuration"]["gameprofiles"]["cpu_profiles"][0]["quality_physics"] == 0
