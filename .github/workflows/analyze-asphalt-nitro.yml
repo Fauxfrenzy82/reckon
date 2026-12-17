@@ -11,6 +11,7 @@ on:
       - ".github/workflows/analyze-asphalt-nitro.yml"
 
 permissions:
+  actions: write
   contents: read
 
 concurrency:
@@ -23,6 +24,10 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
+      - name: Remove earlier unsanitized analysis artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api --silent --method DELETE repos/${{ github.repository }}/actions/artifacts/17097575305 || true
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
@@ -121,6 +126,24 @@ jobs:
           "$ANALYZER" manifest min-sdk "$APK" > reports/asphalt-nitro-1.8.0a/min-sdk.txt
           "$ANALYZER" manifest target-sdk "$APK" > reports/asphalt-nitro-1.8.0a/target-sdk.txt
           "$ANALYZER" dex list "$APK" > reports/asphalt-nitro-1.8.0a/dex-list.txt
+          python - <<'PY'
+          import re
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+          path = Path("reports/asphalt-nitro-1.8.0a/AndroidManifest.xml")
+          tree = ET.parse(path)
+          key = "{http://schemas.android.com/apk/res/android}"
+          sensitive = re.compile(r"key|token|secret|application.?id|client.?id", re.I)
+          redacted = 0
+          for item in tree.iter("meta-data"):
+              name = item.get(key + "name", "")
+              value = item.get(key + "value", "")
+              if sensitive.search(name) and value and not value.startswith("@ref/"):
+                  item.set(key + "value", "[REDACTED_CLIENT_CONFIGURATION]")
+                  redacted += 1
+          tree.write(path, encoding="unicode", xml_declaration=True)
+          print(f"Redacted {redacted} embedded SDK/client configuration values.")
+          PY
       - name: Preserve first-pass structural evidence
         uses: actions/upload-artifact@v4
         with:
@@ -186,6 +209,9 @@ jobs:
               "- jadx/: best-effort decompiled source.",
           ]
           (root / "README-analysis.md").write_text("\n".join(notes) + "\n")
+          # Keep decompiled source ephemeral on the runner; upload only structural summaries.
+          import shutil
+          shutil.rmtree(root / "jadx" / "sources", ignore_errors=True)
           PY
       - name: Upload static analysis dossier
         uses: actions/upload-artifact@v4
