@@ -25,6 +25,7 @@ from .am5_acquisition import acquire_asphalt_nitro_am5
 from .static_analysis import StaticAnalysisError, write_report
 from .game_data_inspector import GameDataInspectionError, inspect_game_data
 from .clara_inspector import ClaraInspectionError, inspect_clara_archive
+from .texture_inspector import TextureFormatError, export_texture_archive
 from .pig_inspector import (
     PigFormatError, export_pig_archive, inspect_pig_archive,
     inspect_pig_geometry_archive,
@@ -418,6 +419,31 @@ def export_pig_archive_command(
         "binary_bytes": report["exported_binary_bytes"],
     }, indent=2))
     if report["failed_model_count"] or not report["exported_model_count"]:
+        raise typer.Exit(code=1)
+
+
+@app.command("export-textures")
+def export_textures_command(
+    archive: Path = typer.Argument(
+        ..., exists=True, readable=True, help="Embedded game-data ZIP archive."
+    ),
+    output: Path = typer.Option(
+        Path("./case/texture-export"), "--output", "-o", help="Directory for decoded textures."
+    ),
+) -> None:
+    """Decode ETC1/PVR textures and preserve their alpha companions."""
+    try:
+        report = export_texture_archive(archive, output)
+    except (TextureFormatError, OSError, ValueError) as exc:
+        raise typer.BadParameter(str(exc)) from exc
+    typer.echo(json.dumps({
+        "manifest": str(output / "texture-inventory.json"),
+        "texture_members": report["texture_member_count"],
+        "decoded_or_copied": report["decoded_or_copied_count"],
+        "unsupported": report["unsupported_count"],
+        "formats": report["format_counts"],
+    }, indent=2))
+    if report["unsupported_count"]:
         raise typer.Exit(code=1)
 
 
