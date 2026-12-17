@@ -101,7 +101,7 @@ def acquire_installed_package(
 
     obb_remote = f"/sdcard/Android/obb/{package_id}"
     obb_dir = root / "obb"
-    obb_result = _run([*base_cmd, "shell", "ls", "-1", obb_remote])
+    try:\n        obb_result = _run([*base_cmd, "shell", "ls", "-1", obb_remote])\n    except DeviceAcquisitionError:\n        obb_result = ""
     obb_files: list[dict[str, object]] = []
     if obb_result and "No such file" not in obb_result and "Permission denied" not in obb_result:
         obb_dir.mkdir(parents=True, exist_ok=True)
