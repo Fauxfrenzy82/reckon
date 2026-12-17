@@ -12,7 +12,7 @@ import requests
 from .discovery.fdroid import PackageCandidate
 
 MAX_APK_BYTES = 2 * 1024 * 1024 * 1024
-ALLOWED_HOSTS = {"f-droid.org"}
+ALLOWED_HOSTS = {"f-droid.org", "apt.izzysoft.de"}
 
 
 def acquire(candidate: PackageCandidate, output_dir: Path) -> dict[str, object]:
@@ -20,7 +20,7 @@ def acquire(candidate: PackageCandidate, output_dir: Path) -> dict[str, object]:
         raise ValueError("Refusing candidate without verified signed catalogue metadata")
     parsed = urlparse(candidate.apk_url)
     if parsed.scheme != "https" or parsed.hostname not in ALLOWED_HOSTS:
-        raise ValueError("Download URL is outside the trusted F-Droid HTTPS host")
+        raise ValueError("Download URL is outside the trusted F-Droid/IzzyOnDroid HTTPS hosts")
     output_dir.mkdir(parents=True, exist_ok=True)
     target = output_dir / f"{candidate.package_id}_{candidate.version_code}.apk"
     fd, temp_name = tempfile.mkstemp(prefix=".reckon-", suffix=".part", dir=output_dir)
