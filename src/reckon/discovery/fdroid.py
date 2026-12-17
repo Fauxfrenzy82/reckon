@@ -145,6 +145,7 @@ def discover(
     if limit < 1 or limit > 250000:
         raise ValueError("limit must be between 1 and 250000")
     needle = (query or "").casefold()
+    errors = source_errors if source_errors is not None else {}
     source_items = list(REPOSITORIES.items())
     if not include_archive:
         source_items = [item for item in source_items if item[0] == "fdroid-official"]
@@ -167,13 +168,12 @@ def discover(
                     _candidates_from_index(index_data, source_id, repo_url, needle)
                 )
             except Exception as exc:
-                if source_errors is not None:
-                    source_errors[source_id] = f"{type(exc).__name__}: {exc}"
+                errors[source_id] = f"{type(exc).__name__}: {exc}"
                 continue
 
-    if not all_candidates and source_errors:
+    if not all_candidates and errors:
         details = "; ".join(
-            f"{source}: {error}" for source, error in source_errors.items()
+            f"{source}: {error}" for source, error in errors.items()
         )
         raise RuntimeError(f"All signed catalogue sources failed: {details}")
 
