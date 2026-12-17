@@ -233,7 +233,18 @@
         "device_specific_override_groups": 56,
         "unity_markers_found": false,
         "unreal_markers_found": false,
-        "ghidra_native_analysis": "in_progress",
+        "ghidra_native_analysis": {
+          "status": "completed",
+          "workflow_run_id": 50014455000,
+          "artifact_id": 17097691768,
+          "ghidra_version": "12.2",
+          "architecture": "AArch64",
+          "functions_discovered": 32014,
+          "selected_functions_decompiled": 63,
+          "decompiled_successfully": 63,
+          "jni_named_dynamic_symbols": 153,
+          "unresolved_external_symbols": 424
+        },
         "jadx_decompilation": "in_progress"
       }
     }
