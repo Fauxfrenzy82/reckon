@@ -321,6 +321,22 @@
             "car_shadow.pig",
             "car_mitsubishi_lancer_evox_opt.pig"
           ]
+        },
+        "dex_java_bridge": {
+          "status": "defined_class_and_call_map_complete",
+          "workflow_run_id": 50017917179,
+          "artifact_id": 17097509227,
+          "defined_class_rows": 46248,
+          "main_activity_methods": 31,
+          "framework_application_methods": 3,
+          "jni_bridge_methods": 20,
+          "iap_links_methods": 26,
+          "iap_library_methods": 258,
+          "main_activity_calls_native_init": true,
+          "main_activity_sets_activity_container": true,
+          "game_installer_class_defined": false,
+          "gdrm_policy_class_defined": false,
+          "full_reference_tree_check": "pending"
         }
       }
     }
