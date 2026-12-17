@@ -44,14 +44,17 @@ SOURCES = (
     SourceDefinition(
         "github-releases", "GitHub Releases", "developer-release", 2,
         "public-rest-api", "asset-digest-if-published-plus-apk-signature-review", False,
-        "Finds APK/APKM/XAPK release assets; unsigned release metadata is not treated as a trust anchor.",
+        "Finds APK/APKM/XAPK release assets; unsigned release metadata is not "
+        "treated as a trust anchor.",
         "https://api.github.com/",
         "https://docs.github.com/en/rest/releases",
     ),
     SourceDefinition(
         "apkmirror", "APKMirror", "historical-archive", 2,
-        "public-page-discovery", "publisher-signature-claims-require-independent-apk-verification", False,
-        "Public release-page discovery only. Download remains on the publisher page; no challenge, login or rate-limit bypass.",
+        "public-page-discovery", "publisher-signature-claims-require-independent-apk-verification",
+        False,
+        "Public release-page discovery only. Download remains on the publisher page; "
+        "no challenge, login or rate-limit bypass.",
         "https://www.apkmirror.com/",
         "https://www.apkmirror.com/faq/",
     ),
