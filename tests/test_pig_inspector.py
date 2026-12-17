@@ -1,0 +1,73 @@
+from __future__ import annotations
+
+import struct
+import zipfile
+
+import pytest
+
+from reckon.pig_inspector import PigFormatError, inspect_pig, inspect_pig_archive
+
+
+def _string16(value: str) -> bytes:
+    encoded = value.encode("utf-8")
+    return struct.pack("<h", len(encoded)) + encoded
+
+
+def _sample_pig() -> bytes:
+    data = bytearray()
+    data += struct.pack("<ih", 100, 1)
+    data += struct.pack("<i", 100)
+    data += _string16("root")
+    data += struct.pack("<Bh", 0, -1)
+    data += struct.pack("<3f4f3ffh", 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 0, 0)
+    data += struct.pack("<Bh", 0, 1)
+    data += struct.pack("<ii", 100, 0)
+    data += struct.pack("<Bh", 0, 100)
+    data += struct.pack("<h6fh", 0, 0, 0, 0, 0, 0, 0, 1)
+    data += struct.pack("<iii", 100, 0, 3)
+    data += struct.pack("<3f", 0, 0, 0)
+    data += struct.pack("<Hi", 3, 3)
+    data += _string16("body")
+    data += struct.pack("<h", 1)
+    data += _string16("body_diffuse")
+    data += struct.pack("<Bi", 0, 0)
+    data += struct.pack("<ii", 4, 12)
+    data += b"lz4!"
+    return bytes(data)
+
+
+def test_inspect_pig_reads_hierarchy_and_mesh_metadata():
+    report = inspect_pig(_sample_pig(), "car_test.pig")
+
+    assert report["header_marker"] == 100
+    assert report["node_count"] == 1
+    assert report["object_count"] == 1
+    assert report["mesh_count"] == 1
+    assert report["vertex_count"] == 3
+    assert report["index_count"] == 3
+    assert report["compressed_mesh_count"] == 1
+    mesh = report["objects"][0]["lods"][0]["meshes"][0]
+    assert mesh["material"] == "body"
+    assert mesh["textures"] == ["body_diffuse"]
+    assert mesh["vertex_attributes"] == ["position", "normal"]
+    assert mesh["geometry"]["uncompressed_bytes"] == 12
+
+
+def test_inspect_pig_archive_counts_all_models(tmp_path):
+    archive_path = tmp_path / "data01.zip"
+    with zipfile.ZipFile(archive_path, "w") as archive:
+        archive.writestr("models/car_test.pig", _sample_pig())
+        archive.writestr("misc/not-a-model.txt", b"ignore")
+
+    report = inspect_pig_archive(archive_path)
+
+    assert report["pig_file_count"] == 1
+    assert report["parse_success_count"] == 1
+    assert report["parse_failure_count"] == 0
+    assert report["total_meshes"] == 1
+    assert report["material_names"] == ["body"]
+
+
+def test_inspect_pig_rejects_bad_marker():
+    with pytest.raises(PigFormatError, match="expected marker"):
+        inspect_pig(struct.pack("<ih", 99, 0) + b"\x00\x00\x00")
