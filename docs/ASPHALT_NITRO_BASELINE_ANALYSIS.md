@@ -126,6 +126,15 @@ Ghidra 12.2 headless analysis completed on the ARM64 core library:
 - Analysis completed successfully in approximately 172 seconds.
 
 The first pass reported 424 unresolved external symbols because Android platform and vendor shared-library definitions were not configured in the Ghidra project. There were also isolated p-code/decompiler warnings and no DWARF debug information. The function inventory is therefore useful for navigation and call-graph construction, but not yet a fully typed native reconstruction. The next Ghidra improvement is to supply the matching Android NDK/API library stubs and refine signatures for the JNI bridge.
+A focused second pass selected 21 JNI/installer/DRM/IAP/renderer entry points and decompiled all 21. The direct-call inventory now shows:
+- JNI_OnLoad calls internal initialization routines FUN_0058f954 and FUN_00597b2c.
+- PackageUtils JNIBridge NativeInit calls FUN_00591f84.
+- GL2JNILib init calls FUN_00289d18 and FUN_0060f2c0; setPaths calls FUN_005878ac, FUN_0060eed0 and FUN_0060f450.
+- GDRMPolicy processServer calls FUN_00285800; nativeAllow calls FUN_00285800, FUN_00285a10 and malloc.
+- IAP CRM/token/credential getters route through shared internal functions.
+
+These FUN_ addresses are Ghidra auto-names, not semantic identifications. They are now the next targeted decompilation set, allowing the analysis to move inward from exported JNI wrappers without guessing what the internal routines do.
+
 
 ### Network host candidates
 
