@@ -33,7 +33,7 @@ recon search-github "android application"
 recon discover-github OWNER REPOSITORY
 recon discover-archive "Asphalt Nitro"
 recon discover-remote com.gameloft.android.ANMP.GloftAGHM --apkcombo-slug asphalt-nitro
-recon acquire-packrat com.gameloft.android.ANMP.GloftAGHM --output ./artifacts/packrat
+recon acquire-asphalt-nitro --output ./artifacts/asphalt-nitro-1.8.0a\nrecon acquire-packrat com.gameloft.android.ANMP.GloftAGHM --output ./artifacts/packrat
 ```
 
 Discovery results are leads unless their metadata comes from a verified signed catalogue. GitHub release metadata and APKMirror listing pages are not treated as cryptographic trust anchors.
@@ -59,7 +59,7 @@ Inspection hashes and inventories the APK container without executing it. `inspe
 
 ## Asphalt benchmark
 
-The three Asphalt targets are recorded in `catalog/asphalt_targets.json` as **catalogued, not acquired**. The initial research baseline is the delisted Asphalt Nitro 1.8.0a (version code 18001; package `com.gameloft.android.ANMP.GloftAGHM`; final observed update August 27–28, 2024). The manifest contains candidate sources and source-reported metadata only. No Asphalt binary is currently claimed to be present or verified by Reckon.
+The three Asphalt targets are recorded in `catalog/asphalt_targets.json` as **catalogued, not acquired**. The initial research baseline is the delisted Asphalt Nitro 1.8.0a (version code 18001; package `com.gameloft.android.ANMP.GloftAGHM`; final observed update August 27–28, 2024). Reckon now has a dedicated AM5 remote acquisition command (`recon acquire-asphalt-nitro`) that retrieves the pinned release from its public SharePoint download link, subject to source availability. The result remains `downloaded_unverified` until package identity, SHA-256 and APK signer checks complete. No Asphalt binary is yet claimed as verified.
 
 The 3.7 GB Asphalt Legends bundle is larger than the current 2 GiB signed-repository APK acquisition ceiling and is not a single ordinary APK. Bundle-aware acquisition, split-package validation and independent publisher-certificate comparison remain required before it can be promoted to verified evidence. Play Asset Delivery content may not appear in the shared OBB directory and can be downloaded on demand.
 
