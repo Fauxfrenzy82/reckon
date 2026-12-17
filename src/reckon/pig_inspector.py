@@ -338,27 +338,15 @@ def inspect_pig(
                             f"{source_name}: invalid compressed geometry sizes "
                             f"{compressed_size}/{uncompressed_size}"
                         )
-                    compressed_payload = reader.read(compressed_size) if include_geometry else None
                     geometry_buffer = None
                     if include_geometry:
+                        compressed_payload = reader.read(compressed_size)
                         try:
                             import lz4.block
                         except ImportError as exc:
-                            raise PigFormatError("LZ4 geometry requires optional dependency lz4") from exc
-                        try:
-                            geometry_buffer = lz4.block.decompress(
-                                compressed_payload, uncompressed_size=uncompressed_size
-                            )
-                        except Exception as exc:
-                            raise PigFormatError(f"invalid LZ4 geometry: {exc}") from exc
-                    else:
-                        compressed_payload = reader.read(compressed_size) if include_geometry else None
-                    geometry_buffer = None
-                    if include_geometry:
-                        try:
-                            import lz4.block
-                        except ImportError as exc:
-                            raise PigFormatError("LZ4 geometry requires optional dependency lz4") from exc
+                            raise PigFormatError(
+                                "LZ4 geometry requires optional dependency lz4"
+                            ) from exc
                         try:
                             geometry_buffer = lz4.block.decompress(
                                 compressed_payload, uncompressed_size=uncompressed_size
