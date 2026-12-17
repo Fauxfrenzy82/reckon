@@ -253,6 +253,7 @@ def inspect(
 def discover_remote(
     package_id: str = typer.Argument(..., help="Exact Android package ID."),
     apkcombo_slug: str | None = typer.Option(None, "--apkcombo-slug"),
+    archive_query: str | None = typer.Option(None, "--archive-query"),
 ) -> None:
     """Query APKCombo by exact package ID and cross-check APKMirror listings."""
     report: dict[str, object] = {"package_id": package_id, "results": {}, "errors": {}}
@@ -264,7 +265,7 @@ def discover_remote(
         report["errors"]["apkcombo"] = str(exc)
     try:
         report["results"]["apkmirror"] = [
-            item.as_dict() for item in discover_apkmirror(package_id, 30)
+            item.as_dict() for item in discover_apkmirror(archive_query or package_id, 30)
         ]
     except Exception as exc:
         report["errors"]["apkmirror"] = str(exc)
