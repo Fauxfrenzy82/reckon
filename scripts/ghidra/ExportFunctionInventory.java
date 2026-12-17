@@ -39,11 +39,12 @@ public class ExportFunctionInventory extends GhidraScript {
                 String prototype = function.getSignature().getPrototypeString();
                 long bodyBytes = function.getBody().getNumAddresses();
                 boolean target = name.matches(
-                    ".*(JNI_OnLoad|NativeInit|GL2JNILib_(init|step|setPaths|resize)|GameInstaller|GDRMPolicy|GameAPI|NIAP|Asset|Load).*"
+                    ".*(JNI_OnLoad|NativeInit|GL2JNILib_(init|step|setPaths|resize)|"
+                    + "GameInstaller|GDRMPolicy|NIAP_1(GetCRMUrl|GetCRMFeed|GetAccessToken|GetUserCredential)).*"
                 );
                 String status = "not_selected";
                 String callees = "";
-                if (target && selected < 300 && !function.isExternal()) {
+                if (target && selected < 100 && !function.isExternal()) {
                     selected++;
                     DecompileResults result = decompiler.decompileFunction(
                         function, 20, monitor
