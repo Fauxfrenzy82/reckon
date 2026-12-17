@@ -101,6 +101,10 @@ A normalized filename matcher compares the 55 vehicle model assets with the 65 c
 
 The 65 vehicle/world .shapedef files are valid XML and contain 149 collision primitives: 73 boxes, 68 capsules, 5 spheres and 3 cylinders. Vehicle definitions expose dimensions, positions, rotations and scales directly. This is a fully parseable first asset family and should become the reference implementation for the format-aware extraction layer.
 
+### PIG model container
+
+The .pig files use a record hierarchy with marker 100, UTF-8 length-prefixed names, a node transform table, object/LOD/mesh records, FVF attribute flags, material/texture references and either raw or LZ4-compressed geometry buffers. This layout is independently cross-checked against the public [PIG2FBX PIGmodel.cs reference](https://github.com/RaduMC/PIG2FBX/blob/master/PIG2FBX/PIGmodel.cs). That repository has no explicit license file, so no source code was copied; Reckon's bounded Python metadata reader is an independent implementation. It inventories hierarchy and buffer sizes but deliberately does not yet decode vertex payloads.
+
 ### Audio format verification
 
 All 60 embedded audio files were successfully parsed with FFprobe:
