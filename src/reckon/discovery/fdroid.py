@@ -27,8 +27,8 @@ class PackageCandidate:
     apk_name: str
     apk_url: str
     sha256: str
-    source_id: str
-    source_url: str
+    source_id: str = "fdroid-official"
+    source_url: str = REPOSITORIES["fdroid-official"]
     metadata_signature_verified: bool = True
 
     def as_dict(self) -> dict[str, object]:
