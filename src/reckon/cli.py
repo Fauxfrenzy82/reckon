@@ -22,7 +22,7 @@ def discover(
         None, "--query", "-q", help="Filter by app name or package ID."
     ),
     limit: int = typer.Option(
-        200, min=1, max=5000, help="Maximum package versions to return."
+        200, min=1, max=250000, help="Maximum package versions to return."
     ),
 ) -> None:
     """Discover app versions from F-Droid's cryptographically verified catalogue."""
