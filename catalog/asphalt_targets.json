@@ -51,6 +51,14 @@
       "official_store": "https://play.google.com/store/apps/details?id=com.gameloft.android.ANMP.GloftA8HM",
       "binary_candidates": [
         {
+          "source": "APKMirror",
+          "url": "https://www.apkmirror.com/apk/gameloft/asphalt-8-airborne/asphalt-8-car-racing-game-9-3-0i-release/",
+          "version": "9.3.0i",
+          "reported_size": "141.77 MB",
+          "trust": "third_party_listing_only",
+          "note": "APKMirror upload listing identifies Gameloft SE and the current version; Reckon has not downloaded or verified the binary."
+        },
+        {
           "source": "Softonic",
           "url": "https://asphalt-8.en.softonic.com/android",
           "version": "9.3.0i",
