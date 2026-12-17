@@ -143,6 +143,42 @@ def inspect_game_data(path: str | Path) -> dict[str, Any]:
             data = _read_json(archive, "misc/snsconfig.json")
             sns = data.get("snsConfig", {})
 
+        format_samples = {}
+        sample_extensions = {
+            ".bclara", ".blibclara", ".bgin", ".pig", ".sbsbin",
+            ".mpc", ".coll", ".anim", ".shapedef", ".ogg",
+        }
+        for extension in sorted(sample_extensions):
+            candidates = [
+                name for name in names
+                if PurePosixPath(name).suffix.lower() == extension
+            ][:2]
+            if not candidates:
+                continue
+            samples = []
+            for name in candidates:
+                digest_sample = hashlib.sha256()
+                prefix = b""
+                with archive.open(name) as member:
+                    while chunk := member.read(1024 * 1024):
+                        if len(prefix) < 64:
+                            prefix += chunk[: 64 - len(prefix)]
+                        digest_sample.update(chunk)
+                samples.append({
+                    "name": name,
+                    "size_bytes": archive.getinfo(name).file_size,
+                    "sha256": digest_sample.hexdigest(),
+                    "prefix_hex": prefix[:32].hex(" "),
+                    "ascii_prefix": "".join(
+                        chr(byte) if 32 <= byte < 127 else "."
+                        for byte in prefix[:48]
+                    ),
+                })
+            format_samples[extension] = {
+                "file_count": extensions[extension],
+                "samples": samples,
+            }
+
         digest = hashlib.sha256()
         with source.open("rb") as stream:
             for chunk in iter(lambda: stream.read(1024 * 1024), b""):
@@ -157,6 +193,7 @@ def inspect_game_data(path: str | Path) -> dict[str, Any]:
             "expanded_bytes": expanded,
             "folder_counts": dict(sorted(folders.items())),
             "extension_counts": dict(sorted(extensions.items())),
+            "format_fingerprints": format_samples,
             "levels": levels,
             "model_asset_count": len(model_files),
             "vehicle_model_count": len(vehicle_models),
