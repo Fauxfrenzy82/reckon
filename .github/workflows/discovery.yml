@@ -28,12 +28,12 @@ permissions:
 
 concurrency:
   group: reckon-discovery
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   discover:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -52,9 +52,9 @@ jobs:
         run: |
           mkdir -p discovery-results artifacts
           if [ -n "$RECKON_QUERY" ]; then
-            recon discover --query "$RECKON_QUERY" --limit 5000 > discovery-results/fdroid.json
+            recon discover --query "$RECKON_QUERY" --limit 250000 > discovery-results/fdroid.json
           else
-            recon discover --limit 5000 > discovery-results/fdroid.json
+            recon discover --limit 250000 > discovery-results/fdroid.json
           fi
       - name: Acquire latest APK for the configured package
         env:
