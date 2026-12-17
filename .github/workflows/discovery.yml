@@ -46,21 +46,20 @@ jobs:
           cache: pip
       - name: Install Reckon
         run: python -m pip install -e ".[discovery]"
-      - name: Verify official F-Droid index and discover APK versions
+      - name: Verify catalogues, discover versions and acquire configured APK
         env:
           RECKON_QUERY: ${{ inputs.query }}
+          RECKON_ACQUIRE_PACKAGE: ${{ inputs.acquire_package || 'org.fdroid.fdroid' }}
         run: |
           mkdir -p discovery-results artifacts
+          args=(--limit 250000)
           if [ -n "$RECKON_QUERY" ]; then
-            recon discover --query "$RECKON_QUERY" --limit 250000 > discovery-results/fdroid.json
-          else
-            recon discover --limit 250000 > discovery-results/fdroid.json
+            args+=(--query "$RECKON_QUERY")
           fi
-      - name: Acquire latest APK for the configured package
-        env:
-          RECKON_ACQUIRE_PACKAGE: ${{ inputs.acquire_package || 'org.fdroid.fdroid' }}
-        if: env.RECKON_ACQUIRE_PACKAGE != ''
-        run: recon acquire-latest "$RECKON_ACQUIRE_PACKAGE" --output ./artifacts
+          if [ -n "$RECKON_ACQUIRE_PACKAGE" ]; then
+            args+=(--acquire-package "$RECKON_ACQUIRE_PACKAGE" --output ./artifacts)
+          fi
+          recon discover "${args[@]}" > discovery-results/fdroid.json
       - uses: actions/upload-artifact@v4
         with:
           name: reckon-discovery-and-apk-${{ github.run_id }}
