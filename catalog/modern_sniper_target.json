@@ -1,0 +1,37 @@
+{
+  "target_id": "modern-sniper-android",
+  "display_name": "Modern Sniper",
+  "developer": "Candy Mobile",
+  "package_name": "com.xs.armysniper",
+  "version_name": "2.8",
+  "version_code": 20,
+  "minimum_android": "4.0+",
+  "reported_apk_size_bytes": 11639194,
+  "source": {
+    "provider": "APKPure",
+    "download_url": "https://d.apkpure.net/b/APK/com.xs.armysniper?version=latest",
+    "listing_url": "https://apkpure.net/modern-sniper/com.xs.armysniper/download",
+    "source_sha256": "552b13912937b95e939520a61ccfa9dc6afef512a9a7ee8d7ee90ae4c1531a2a",
+    "source_sha1": "b8f6c5bd8a67de6c077c43de5d31503a3aec81e4",
+    "reported_signer_fingerprint": "9dbf6ce1def6bca7ff7801360dc8c07b481eb691",
+    "last_listed_update": "2025-07-28"
+  },
+  "publisher_claims": {
+    "missions": 50,
+    "maps": 6,
+    "weapons": 7,
+    "offline": true
+  },
+  "verification_policy": {
+    "require_sha256_match": true,
+    "require_package_name_match": true,
+    "record_apksigner_output": true,
+    "do_not_assume_source_listing_proves_publisher_identity": true
+  },
+  "analysis_policy": {
+    "static_only": true,
+    "execute_apk": false,
+    "bypass_drm_or_anti_tamper": false,
+    "preserve_original_apk": true
+  }
+}
