@@ -91,3 +91,12 @@ The first-pass Nitro findings, including the embedded asset archive, native brid
 
 
 The Clara v12 codec is attributed in `src/reckon/vendor/clara/README.md`. Its format marker/version match the observed Nitro BCLARA files; actual archive compatibility is validated by the `inspect-clara` workflow report rather than assumed from the header alone.
+
+
+## Modern Sniper benchmark
+
+Modern Sniper 2.8 (package `com.xs.armysniper`) is registered in `catalog/modern_sniper_target.json`. Its dedicated `Analyze Modern Sniper` workflow acquires the pinned APKPure release by SHA-256, verifies package identity and APK signing integrity, then runs Reckon's static APK inventory, Android manifest/DEX inspection, native ELF/export/string inventory, JADX reconstruction and an evidence-led mechanics report. The generated dossier is uploaded as the `modern-sniper-2.8-static-audit` Actions artifact for 90 days.
+
+The report separates observed code/asset indicators from hypotheses. Static analysis does not prove runtime behaviour, actual offline operation, frame rate or memory use; no APK code is executed. The source listing's signer fingerprint is recorded as a lead and must be compared with an independently authenticated publisher certificate before making a publisher-identity claim.
+
+Run from GitHub Actions: `Analyze Modern Sniper` → `Run workflow`. Results: [Modern Sniper audit workflow](https://github.com/Fauxfrenzy82/reckon/actions/workflows/analyze-modern-sniper.yml).
