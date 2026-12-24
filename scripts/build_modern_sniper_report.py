@@ -46,7 +46,7 @@ def scan_java(root: pathlib.Path):
 
 def scan_native(root: pathlib.Path):
  result={k:[] for k in GROUPS}
- pats={k:re.compile("|".join(re.escape(x) for x in v),re.I) for k,v in GROUPS.items()}
+ pats={k:re.compile("|".join((r"(?<![A-Za-z0-9])"+re.escape(x)+r"(?![A-Za-z0-9])") if len(x)<=3 else re.escape(x) for x in v),re.I) for k,v in GROUPS.items()}
  for file in sorted((root/"native-analysis").glob("*.strings.txt")):
   for line in file.read_text(encoding="utf-8",errors="replace").splitlines():
    line=line.strip()
