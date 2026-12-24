@@ -368,8 +368,6 @@ The APK contains two native libraries, both for arm64-v8a:
 libMatrix4SSE exports the JNI entry point Java_com_sniper_util_Matrix4SSE_caculateBone. The Java-side Matrix4SSE helper is integrated into a modified LibGDX VertexBufferObject skinning path. The game enables this path through isUseNative_Matirx4.
 
 
-Matrix4SSE exposes a bone-calculation entry point. The Java-side Matrix4SSE helper is integrated into a modified LibGDX VertexBufferObject skinning path. The game enables this path through isUseNative_Matirx4.
-
 This is not a second rendering engine. It is a native acceleration path for skeletal vertex/bone calculations. The small library is an optimisation around the character animation pipeline.
 
 Other important CPU/memory strategies include:
