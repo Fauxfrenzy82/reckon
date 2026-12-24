@@ -29,9 +29,10 @@ def sha256(path: pathlib.Path) -> str:
  return h.hexdigest()
 
 def scan_java(root: pathlib.Path):
- files=sorted((root/"jadx"/"sources").rglob("*.java"))
+ base=root/"jadx"/"sources"
+ files=sorted(p for p in base.rglob("*.java") if "/com/sniper/" in p.as_posix() or "/com/p006xs/" in p.as_posix() or "/com/doodlemobile/" in p.as_posix())
  result={k:[] for k in GROUPS}
- pats={k:re.compile("|".join(re.escape(x) for x in v),re.I) for k,v in GROUPS.items()}
+ pats={k:re.compile("|".join((r"(?<![A-Za-z0-9])"+re.escape(x)+r"(?![A-Za-z0-9])") if len(x)<=3 else re.escape(x) for x in v),re.I) for k,v in GROUPS.items()}
  for file in files:
   try: lines=file.read_text(encoding="utf-8",errors="replace").splitlines()
   except OSError: continue
