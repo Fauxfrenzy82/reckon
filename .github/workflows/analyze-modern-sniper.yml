@@ -104,7 +104,7 @@ jobs:
                   raise SystemExit("APK entry count exceeds safety limit")
               for info in infos:
                   p = pathlib.PurePosixPath(info.filename)
-                  if p.is_absolute() or ".." in p.parts or "\\\\" in info.filename:
+                  if p.is_absolute() or ".." in p.parts or "\\" in info.filename:
                       raise SystemExit(f"Unsafe archive member: {info.filename}")
                   if info.is_dir():
                       continue
