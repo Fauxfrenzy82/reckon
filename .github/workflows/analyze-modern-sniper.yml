@@ -1,0 +1,205 @@
+name: Analyze Modern Sniper
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "catalog/modern_sniper_target.json"
+      - "scripts/build_modern_sniper_report.py"
+      - ".github/workflows/analyze-modern-sniper.yml"
+      - "src/reckon/static_analysis.py"
+      - "src/reckon/cli.py"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: modern-sniper-static-analysis
+  cancel-in-progress: true
+
+jobs:
+  analyze:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Install Reckon analysis dependencies
+        run: python -m pip install -e ".[dev]"
+
+      - name: Acquire pinned Modern Sniper 2.8 APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts/modern-sniper-2.8 reports/modern-sniper-2.8
+          curl --fail --location --retry 3 --retry-delay 2 \
+            -H "User-Agent: Mozilla/5.0" \
+            "https://d.apkpure.net/b/APK/com.xs.armysniper?version=latest" \
+            -o artifacts/modern-sniper-2.8/modern-sniper-2.8.apk
+          echo "552b13912937b95e939520a61ccfa9dc6afef512a9a7ee8d7ee90ae4c1531a2a  artifacts/modern-sniper-2.8/modern-sniper-2.8.apk" | sha256sum --check
+          sha256sum artifacts/modern-sniper-2.8/modern-sniper-2.8.apk > reports/modern-sniper-2.8/acquired-sha256.txt
+          stat --printf="APK bytes: %s\n" artifacts/modern-sniper-2.8/modern-sniper-2.8.apk > reports/modern-sniper-2.8/acquired-size.txt
+
+      - name: Run Reckon static APK inventory
+        run: |
+          recon analyze-apk artifacts/modern-sniper-2.8/modern-sniper-2.8.apk \
+            --output reports/modern-sniper-2.8/static-inventory
+
+      - name: Set up Android SDK analysis tools
+        uses: android-actions/setup-android@v3
+        with:
+          packages: 'cmdline-tools;latest build-tools;36.0.0'
+
+      - name: Verify package identity and APK signer
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK="artifacts/modern-sniper-2.8/modern-sniper-2.8.apk"
+          ANALYZER="$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer"
+          APKSIGNER="$ANDROID_HOME/build-tools/36.0.0/apksigner"
+          "$ANALYZER" apk summary "$APK" > reports/modern-sniper-2.8/apk-summary.txt
+          "$ANALYZER" manifest print "$APK" > reports/modern-sniper-2.8/AndroidManifest.xml
+          "$ANALYZER" manifest permissions "$APK" > reports/modern-sniper-2.8/permissions.txt
+          "$ANALYZER" manifest min-sdk "$APK" > reports/modern-sniper-2.8/min-sdk.txt
+          "$ANALYZER" manifest target-sdk "$APK" > reports/modern-sniper-2.8/target-sdk.txt
+          "$ANALYZER" dex list "$APK" > reports/modern-sniper-2.8/dex-list.txt
+          "$ANALYZER" dex packages --defined-only "$APK" > reports/modern-sniper-2.8/dex-defined-classes.txt
+          "$ANALYZER" dex packages "$APK" > reports/modern-sniper-2.8/dex-all-class-references.txt
+          "$APKSIGNER" verify --verbose --print-certs "$APK" > reports/modern-sniper-2.8/apksigner-verification.txt 2>&1
+          grep -Fq "com.xs.armysniper" reports/modern-sniper-2.8/apk-summary.txt
+          cat reports/modern-sniper-2.8/apk-summary.txt
+          cat reports/modern-sniper-2.8/apksigner-verification.txt
+
+      - name: Inventory embedded assets and safely extract native libraries
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import collections, hashlib, json, pathlib, re, zipfile
+          apk = pathlib.Path("artifacts/modern-sniper-2.8/modern-sniper-2.8.apk")
+          root = pathlib.Path("reports/modern-sniper-2.8")
+          extracted = root / "extracted"
+          extracted.mkdir(parents=True, exist_ok=True)
+          ext_counts = collections.Counter()
+          folder_counts = collections.Counter()
+          largest = []
+          nested = []
+          native = []
+          asset_members = []
+          total_expanded = 0
+          with zipfile.ZipFile(apk) as z:
+              infos = z.infolist()
+              if len(infos) > 100000:
+                  raise SystemExit("APK entry count exceeds safety limit")
+              for info in infos:
+                  p = pathlib.PurePosixPath(info.filename)
+                  if p.is_absolute() or ".." in p.parts or "\\\\" in info.filename:
+                      raise SystemExit(f"Unsafe archive member: {info.filename}")
+                  if info.is_dir():
+                      continue
+                  total_expanded += info.file_size
+                  ext_counts[p.suffix.lower() or "[none]"] += 1
+                  folder_counts[p.parts[0] if len(p.parts)>1 else "[root]"] += 1
+                  largest.append({"path":info.filename,"compressed":info.compress_size,"expanded":info.file_size})
+                  if info.filename.startswith("assets/"):
+                      asset_members.append(info.filename)
+                  if info.filename.startswith("lib/") and info.filename.endswith(".so"):
+                      native.append({"path":info.filename,"bytes":info.file_size})
+                      if info.file_size > 64*1024*1024:
+                          raise SystemExit("Native library exceeds extraction cap")
+                      target = extracted / p
+                      target.parent.mkdir(parents=True, exist_ok=True)
+                      with z.open(info) as src, target.open("wb") as dst:
+                          while chunk := src.read(1024*1024):
+                              dst.write(chunk)
+                  if info.filename.lower().endswith(".zip") and info.file_size <= 128*1024*1024:
+                      try:
+                          with z.open(info) as stream, zipfile.ZipFile(stream) as inner:
+                              nested.append({
+                                  "path":info.filename,
+                                  "entries":len(inner.infolist()),
+                                  "expanded_bytes":sum(x.file_size for x in inner.infolist()),
+                                  "extensions":dict(collections.Counter(pathlib.PurePosixPath(x.filename).suffix.lower() or "[none]" for x in inner.infolist()))
+                              })
+                      except (zipfile.BadZipFile, OSError, RuntimeError):
+                          nested.append({"path":info.filename,"valid_zip":False})
+          report = {
+              "apk_bytes":apk.stat().st_size,
+              "apk_sha256":hashlib.sha256(apk.read_bytes()).hexdigest(),
+              "entry_count":len(infos),
+              "expanded_bytes":total_expanded,
+              "extension_counts":dict(sorted(ext_counts.items())),
+              "top_level_counts":dict(sorted(folder_counts.items())),
+              "largest_entries":sorted(largest,key=lambda x:x["expanded"],reverse=True)[:100],
+              "asset_member_count":len(asset_members),
+              "asset_members":asset_members[:10000],
+              "native_libraries":native,
+              "nested_archives":nested,
+              "extraction_scope":"native .so files only; APK assets were inventoried in place",
+              "apk_code_executed":False
+          }
+          (root/"asset-inventory.json").write_text(json.dumps(report,indent=2)+"\\n")
+          PY
+
+      - name: Inspect native libraries
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p reports/modern-sniper-2.8/native-analysis
+          for LIB in reports/modern-sniper-2.8/extracted/lib/*/*.so; do
+            [ -f "$LIB" ] || continue
+            NAME="$(basename "$LIB")"
+            readelf -h -d -s "$LIB" > "reports/modern-sniper-2.8/native-analysis/$NAME.elf-symbols.txt" 2>&1 || true
+            nm -D --defined-only "$LIB" > "reports/modern-sniper-2.8/native-analysis/$NAME.exports.txt" 2>&1 || true
+            strings -a "$LIB" > "reports/modern-sniper-2.8/native-analysis/$NAME.strings.txt" || true
+          done
+          grep -Eai 'http|https|server|api|mission|weapon|rifle|sniper|scope|bullet|target|enemy|damage|reward|upgrade|level|camera|render|texture|shader|opengl|unity|unreal|cocos|libgdx|offline|sqlite|json|xml' \
+            reports/modern-sniper-2.8/native-analysis/*.strings.txt \
+            > reports/modern-sniper-2.8/native-analysis/keyword-indicators.txt || true
+
+      - name: Download pinned JADX
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --fail --location --retry 3 \
+            https://github.com/skylot/jadx/releases/download/v1.5.7/jadx-1.5.7.zip \
+            -o /tmp/jadx.zip
+          mkdir -p /opt/jadx
+          unzip -q /tmp/jadx.zip -d /opt/jadx
+          chmod +x /opt/jadx/bin/jadx
+          /opt/jadx/bin/jadx --version > reports/modern-sniper-2.8/jadx-version.txt
+
+      - name: Reconstruct DEX for static code review
+        continue-on-error: true
+        env:
+          JAVA_OPTS: -Xmx4g
+        run: |
+          timeout 18m /opt/jadx/bin/jadx --deobf --show-bad-code --threads-count 2 \
+            --output-dir reports/modern-sniper-2.8/jadx \
+            artifacts/modern-sniper-2.8/modern-sniper-2.8.apk \
+            2>&1 | tee reports/modern-sniper-2.8/jadx.log
+
+      - name: Build evidence-led mechanics audit report
+        run: |
+          python scripts/build_modern_sniper_report.py \
+            --apk artifacts/modern-sniper-2.8/modern-sniper-2.8.apk \
+            --reports reports/modern-sniper-2.8
+
+      - name: Upload Modern Sniper audit dossier
+        uses: actions/upload-artifact@v4
+        with:
+          name: modern-sniper-2.8-static-audit
+          path: reports/modern-sniper-2.8/
+          if-no-files-found: error
+          retention-days: 90
