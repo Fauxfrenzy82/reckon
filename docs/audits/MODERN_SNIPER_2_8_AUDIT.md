@@ -226,7 +226,7 @@ This is a data-driven mission system. Designers can create a new encounter by ch
 
 ### 5.1 Camera and zoom
 
-The camera has a normal field of view of 15 degrees and a scoped field of view of 5 degrees. Weapon-specific field-of-view scale factors alter the effective zoom between weapons. Touch dragging rotates the camera, but the rotation is bounded; this is not free-flight movement.
+The camera has a normal field of view of 15 degrees and a scoped field of view of 5 degrees. Weapon-specific field-of-view scale factors alter the effective zoom between weapons. Touch dragging rotates the camera within approximately 30 degrees horizontally and 20 degrees vertically; this is not free-flight movement.
 
 ### 5.2 Breath-hold stabilisation
 
@@ -255,7 +255,7 @@ The damage formula is explicit:
 - Damage is capped at the enemy's remaining full-health value.
 - A head hit against an enemy with zero head defence can be an immediate kill.
 
-The game therefore has more than a generic hit/miss test. It classifies the body region and applies different damage multipliers.
+The game therefore has more than a generic hit/miss test. It classifies the body region and applies different damage multipliers. The static balance data contains 16 enemy base-stat rows and 70 level-scaling rows. Campaign enemies scale with the campaign level; Endless mode raises enemy level by stage and caps it at level 49.
 
 ### 5.5 Destructible objects
 
@@ -291,7 +291,7 @@ EnemyManager uses the following explicit limits:
 | Maximum active enemies | 6 |
 | Minimum active threshold for immediate refresh | 2 |
 | Maximum new enemies per refresh batch | 3 |
-| Bone-update scheduling span | 3 render cycles |
+| Bone-update scheduling span in the non-GL20 fallback | 3 render cycles |
 
 Enemies are pooled and reused rather than continually constructed. Spawn points and refresh timers control the flow of the encounter. Refreshing is gated by kill counts, alert state and the active-enemy cap.
 
