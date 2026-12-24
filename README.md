@@ -100,3 +100,8 @@ Modern Sniper 2.8 (package `com.xs.armysniper`) is registered in `catalog/modern
 The report separates observed code/asset indicators from hypotheses. Static analysis does not prove runtime behaviour, actual offline operation, frame rate or memory use; no APK code is executed. The source listing's signer fingerprint is recorded as a lead and must be compared with an independently authenticated publisher certificate before making a publisher-identity claim.
 
 Run from GitHub Actions: `Analyze Modern Sniper` → `Run workflow`. Results: [Modern Sniper audit workflow](https://github.com/Fauxfrenzy82/reckon/actions/workflows/analyze-modern-sniper.yml).
+
+
+### Modern Sniper 2.8 audit report
+
+The completed static reverse-engineering report is in [docs/audits/MODERN_SNIPER_2_8_AUDIT.md](docs/audits/MODERN_SNIPER_2_8_AUDIT.md). The workflow artifact also includes the full decompilation, native-library evidence, asset inventory and machine-readable mechanics indicators.
