@@ -131,6 +131,23 @@ The APK's asset inventory is dominated by:
 
 The game also bundles 79 compact level data files. Their combined expanded size is approximately 1.12 MB. They describe scene placement, enemy placement, paths, ranges, spawn behaviour and mission parameters rather than containing a unique world mesh for every mission.
 
+#### Asset budget by directory
+
+The 240 files under assets/data total 9,337,401 expanded bytes:
+
+| Directory | Files | Expanded bytes |
+|---|---:|---:|
+| audio | 38 | 720,955 |
+| editdata | 3 | 47,991 |
+| level | 79 | 1,118,902 |
+| model | 13 | 834,829 |
+| scene | 10 | 148,489 |
+| texs | 66 | 3,453,462 |
+| ui2d | 31 | 3,012,773 |
+| **Total** | **240** | **9,337,401** |
+
+Nine 1024 × 1024 scene-background JPEGs occupy 2,354,229 bytes. Some scene IDs use left/right background panels; the six playable scene IDs therefore do not correspond to only six image files.
+
 ### 3.2 Reuse instead of duplication
 
 The same six environments are reused across many missions. The same enemy rig is reused across common enemies and bosses. Weapon definitions use data arrays rather than separate simulation code for every weapon. The 2D interface uses texture atlases.
