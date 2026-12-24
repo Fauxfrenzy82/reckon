@@ -149,7 +149,7 @@ jobs:
               "extraction_scope":"native .so files only; APK assets were inventoried in place",
               "apk_code_executed":False
           }
-          (root/"asset-inventory.json").write_text(json.dumps(report,indent=2)+"\\n")
+          (root/"asset-inventory.json").write_text(json.dumps(report,indent=2)+"\n")
           PY
 
       - name: Inspect native libraries
@@ -195,6 +195,9 @@ jobs:
           python scripts/build_modern_sniper_report.py \
             --apk artifacts/modern-sniper-2.8/modern-sniper-2.8.apk \
             --reports reports/modern-sniper-2.8
+
+      - name: Attach the deep reverse-engineering report
+        run: cp docs/audits/MODERN_SNIPER_2_8_AUDIT.md reports/modern-sniper-2.8/DEEP-AUDIT-REPORT.md
 
       - name: Upload Modern Sniper audit dossier
         uses: actions/upload-artifact@v4
