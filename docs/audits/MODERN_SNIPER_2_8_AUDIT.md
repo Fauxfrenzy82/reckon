@@ -358,10 +358,15 @@ The game sets its internal Setting.online flag to true during activity creation.
 
 ## 9. Native code and CPU optimisation
 
-The APK contains:
+The APK contains two native libraries, both for arm64-v8a:
 
-- libgdx.so — LibGDX native runtime.
-- libMatrix4SSE.so — a small custom JNI library.
+| Library | Size | Role |
+|---|---:|---|
+| libgdx.so | 428,416 bytes | LibGDX native runtime |
+| libMatrix4SSE.so | 6,608 bytes | Custom JNI bone/matrix calculation |
+
+libMatrix4SSE exports the JNI entry point Java_com_sniper_util_Matrix4SSE_caculateBone. The Java-side Matrix4SSE helper is integrated into a modified LibGDX VertexBufferObject skinning path. The game enables this path through isUseNative_Matirx4.
+
 
 Matrix4SSE exposes a bone-calculation entry point. The Java-side Matrix4SSE helper is integrated into a modified LibGDX VertexBufferObject skinning path. The game enables this path through isUseNative_Matirx4.
 
