@@ -7,6 +7,7 @@ on:
     paths:
       - "catalog/modern_sniper_target.json"
       - "scripts/build_modern_sniper_report.py"
+      - "docs/audits/MODERN_SNIPER_2_8_AUDIT.md"
       - ".github/workflows/analyze-modern-sniper.yml"
       - "src/reckon/static_analysis.py"
       - "src/reckon/cli.py"
