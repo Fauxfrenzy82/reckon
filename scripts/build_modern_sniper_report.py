@@ -192,7 +192,6 @@ def main() -> None:
         (root / "static-inventory").glob("*.static-analysis.json")
     )
     inventory = read_json(inventory_files[0], {}) if inventory_files else {}
-    assets = read_json(root / "asset-inventory.json", {})
 
     java_files, java_evidence = scan_java(root)
     native_evidence = scan_native(root)
