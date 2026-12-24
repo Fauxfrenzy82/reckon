@@ -99,7 +99,7 @@ def compile_patterns() -> dict[str, re.Pattern[str]]:
 def scan_java(root: pathlib.Path) -> tuple[list[pathlib.Path], dict[str, list[dict]]]:
     """Search game-specific Java sources, excluding most bundled SDK code."""
     source_root = root / "jadx" / "sources"
-    prefixes = ("/com/sniper/", "/com/p006xs/", "/com/doodlemobile/")
+    prefixes = ("/com/sniper/", "/com/p006xs/armysniper/")
     files = sorted(
         path
         for path in source_root.rglob("*.java")
@@ -137,7 +137,7 @@ def scan_native(root: pathlib.Path) -> dict[str, list[str]]:
     """Search extracted native-library strings for subsystem indicators."""
     evidence = {group: [] for group in GROUPS}
     patterns = compile_patterns()
-    string_files = sorted((root / "native-analysis").glob("*.strings.txt"))
+    string_files = sorted((root / "native-analysis").glob("libMatrix4SSE.so.strings.txt"))
 
     for file_path in string_files:
         source_lines = file_path.read_text(
