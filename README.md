@@ -89,6 +89,8 @@ The Nitro benchmark also performs targeted ARM64 native-library analysis with `r
 
 The first-pass Nitro findings, including the embedded asset archive, native bridge, CPU/GPU profiles and format hypotheses, are recorded in [docs/ASPHALT_NITRO_BASELINE_ANALYSIS.md](docs/ASPHALT_NITRO_BASELINE_ANALYSIS.md). The current static evidence is catalogued in `catalog/asphalt_targets.json`; JADX and Ghidra analysis jobs are tracked separately so their completion is not conflated with the initial inventory.
 
+The completed [Asphalt Nitro 1.8.0a full audit](docs/audits/ASPHALT_NITRO_1_8_0A_AUDIT.md) extends that baseline with decoded PIG geometry, PVR texture formats, Substance-linked asset evidence, LOD inventory, validated Clara scene round-trips and a package-size breakdown. It remains static analysis; the game was not executed.
+
 
 The Clara v12 codec is attributed in `src/reckon/vendor/clara/README.md`. Its format marker/version match the observed Nitro BCLARA files; actual archive compatibility is validated by the `inspect-clara` workflow report rather than assumed from the header alone.
 
