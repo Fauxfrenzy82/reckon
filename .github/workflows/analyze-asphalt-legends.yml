@@ -137,8 +137,8 @@ jobs:
                           p=pathlib.PurePosixPath(name)
                           if p.is_absolute() or ".." in p.parts or "\\\\" in name:
                               raise SystemExit("Unsafe native member path")
-                          if info.file_size > 256*1024*1024:
-                              raise SystemExit("Native library exceeds 256 MiB safety cap")
+                          if info.file_size > 512*1024*1024:
+                              raise SystemExit("Native library exceeds 512 MiB safety cap")
                           target=extracted/apk.stem/p.name
                           target.parent.mkdir(parents=True,exist_ok=True)
                           with z.open(info) as src,target.open("wb") as dst:
