@@ -9,6 +9,7 @@ on:
       - ".github/workflows/analyze-asphalt-legends.yml"
 
 permissions:
+  actions: write
   contents: read
 
 concurrency:
@@ -21,6 +22,19 @@ jobs:
     timeout-minutes: 300
     steps:
       - uses: actions/checkout@v4
+
+      - name: Cancel superseded duplicate audit runs
+        env:
+          GH_TOKEN: \${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh run list --workflow analyze-asphalt-legends.yml --status in_progress \
+            --limit 100 --json databaseId \
+            --jq '.[] | select((.databaseId | tostring) != env.GITHUB_RUN_ID) | .databaseId' \
+            | while read -r RUN_ID; do
+                [ -n "$RUN_ID" ] && gh run cancel "$RUN_ID" || true
+              done
 
       - name: Install analysis tools
         run: |
