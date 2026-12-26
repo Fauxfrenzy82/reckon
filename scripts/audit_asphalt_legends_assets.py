@@ -14,7 +14,10 @@ from reckon.game_data_inspector import GameDataInspectionError, inspect_game_dat
 from reckon.pig_inspector import PigFormatError, inspect_pig_geometry_archive
 from reckon.texture_inspector import TextureFormatError, inspect_pvr
 
-RELEVANT_EXTENSIONS = {".pig", ".bclara", ".blibclara", ".shapedef"}
+RELEVANT_EXTENSIONS = {
+    ".pig", ".bclara", ".blibclara", ".shapedef", ".sbsbin",
+    ".mpc", ".ogg", ".bgin", ".coll", ".anim",
+}
 TEXTURE_EXTENSIONS = {".pvr"}
 CONFIG_PATH_PARTS = {"gameprofiles", "gameoptions", "sns"}
 MAX_RELEVANT_BYTES = 3 * 1024**3
@@ -87,8 +90,12 @@ def main() -> int:
                                 continue
                             total_relevant_bytes += info.file_size
                             if total_relevant_bytes > MAX_RELEVANT_BYTES:
-                                raise SystemExit("Relevant asset subset exceeds 3 GiB safety limit.")
-                            subset.writestr(relative, source.read(info), compress_type=zipfile.ZIP_STORED)
+                                raise SystemExit(
+                                "Relevant asset subset exceeds 3 GiB safety limit."
+                            )
+                            subset.writestr(
+                                relative, source.read(info), compress_type=zipfile.ZIP_STORED
+                            )
                             included_paths.add(relative)
                             if (
                                 relative.startswith(("levels/", "models/", "collisions/",
