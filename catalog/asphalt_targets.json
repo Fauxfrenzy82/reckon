@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "generated_at": "2026-12-17",
-  "status": "acquired_verified",
+  "status": "partially_acquired",
   "publisher": "Gameloft SE",
   "policy": "Third-party archive metadata is a lead only. Do not label an APK verified until Reckon acquires the bytes, checks package/version metadata, computes SHA-256, and verifies the APK signing certificate.",
   "targets": [
