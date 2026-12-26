@@ -517,7 +517,6 @@ def main() -> int:
                         "    strings: " + " ; ".join(entry["sample_strings"][:8])
                     )
             markdown.append("")
-            ])
         if pack.get("inner_game_data"):
             markdown.append(
                 f"- Inner game-data parser: {json.dumps(pack['inner_game_data'], sort_keys=True)}"
