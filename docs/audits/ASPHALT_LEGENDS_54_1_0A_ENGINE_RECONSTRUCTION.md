@@ -1,0 +1,211 @@
+# Asphalt Legends 54.1.0a — engine and dynamics reconstruction
+
+**Target:** Android package `com.gameloft.android.ANMP.GloftA9HM`, version `54.1.0a`, version code `5401000`.
+
+**Method:** Static analysis of the acquired 14-split APKS bundle, ARM64 native library, DEX strings and packaged asset samples. No APK or game code was executed.
+
+## 1. Reconstructed architecture
+
+The available evidence supports the following layered architecture:
+
+1. **Android integration layer** — Android GameActivity/JNI bootstrap, Java-to-native callbacks, Play Asset Delivery integration and shader-prewarming service.
+2. **Jet engine core** — native engine code identified by the explicit `JetEngine` marker and embedded source paths for Jet-gpu, Jet-draw, Jet-scene and MetaShaderBuilder.
+3. **GPU and rendering layer** — graphics device abstraction, Vulkan backend code, OpenGL ES dependencies, shader/metashader compilation, scene rendering, dynamic lighting, skinning, impostors and post-processing.
+4. **Game simulation and scripting layer** — Racer/Race interfaces, dynamic collision and breakable objects, force generators, race-track triggers, police vehicles, cameras, replay and gameplay GUI.
+5. **Game-service layer** — career, multiplayer series, party, tournament, split-screen, Gauntlet and other event request interfaces.
+6. **Content layer** — install-time asset packs, extensionless hashed resources, model/texture groups, sound/music containers and vehicle-specific sound data.
+
+This is a reconstruction of observed interfaces and subsystems, not a recovery of the original source tree.
+
+## 2. Native engine identity and Android boundary
+
+The ARM64 library is:
+
+- `libAsphalt9.so`
+- 343,690,424 bytes
+- ELF64 / AArch64 shared object
+- SHA-256: `[recorded in engine-reconstruction.json]`
+
+Its dynamic dependencies include `libGLESv2.so`, `libGLESv3.so`, `libEGL.so`, `libOpenSLES.so`, `libandroid.so`, `liblog.so`, `libdl.so`, `libm.so` and `libanzu.so`.
+
+The library exports `GameActivity_onCreate` and `JNI_OnLoad`, alongside extensive JNI bridges. This establishes a native-first game runtime hosted by Android integration code.
+
+The native library contains an explicit `JetEngine` marker. Embedded build paths identify:
+
+- **Jet-gpu** — GPU device and command-buffer infrastructure, including Vulkan hardware/software command-buffer and compute-command-buffer code.
+- **Jet-draw** — rendering, render targets, stream/dynamic/static textures, post-FX and metashader management.
+- **Jet-scene** — scene rendering, model GPU data, skinning, dynamic lights, impostors and scene/view support.
+- **MetaShaderBuilder** — shader parsing, type/reflection and SPIR-V generation.
+
+The strings identify engine modules and source paths; they do not provide the original source code.
+
+## 3. Rendering and graphics reconstruction
+
+### Graphics backends
+
+Direct evidence includes Vulkan-related code, SPIR-V 1.6 references, Vulkan software and hardware compute command-buffer paths, and native dependencies on OpenGL ES 2, OpenGL ES 3 and EGL.
+
+**Important distinction:** Vulkan backend code is present, but the acquired static evidence does not establish which backend is selected on a particular device or whether every Vulkan path is active in the shipped runtime.
+
+### Shader architecture
+
+The native binary contains 32 embedded Jet shader-resource paths. The recovered shader names and source-path indicators show:
+
+- metashader generation and specialization;
+- shader prewarming and cache/blob persistence;
+- GPU skinning variants for position, normal and tangent vertex layouts;
+- impostor rendering for solid and transparent geometry;
+- impostor color/depth blit passes;
+- dynamic-light assignment to froxels;
+- cascaded shadow-map support;
+- texture mipmap generation;
+- temporal anti-aliasing indicators and post-processing.
+
+### Froxel lighting
+
+Embedded compute-shader text exposes a concrete implementation detail:
+
+- froxel light assignment uses compute workgroups of 8 × 8 × 1 threads;
+- the shader defines a maximum of 32 lights per froxel;
+- light spheres are tested against froxel volumes before assigning light indices;
+- multiple storage-buffer and texture/debug variants are present.
+
+This is strong evidence for a clustered/froxel dynamic-lighting subsystem. It is not evidence of the exact runtime light budget on every device.
+
+### Shader prewarming
+
+JNI exports and Java/native bridge names expose a prewarming service with entry-point, scheduled and no-entry-point item paths, GPU-item setup, metashader prewarming and blob-to-disk flushing. This indicates that shader preparation is deliberately moved out of some interactive transitions and that shader data can be persisted. Actual timing and cache-hit rates require runtime profiling.
+
+## 4. Gameplay, vehicle dynamics and physics interfaces
+
+The native string table exposes 661 unique `::scripting::` interface entries, including 467 method-like entries across 48 method namespaces. These are useful names for locating the underlying native functions and understanding the game-design surface.
+
+### Racer
+
+Recovered Racer methods include:
+
+- `GainNitroPoints`, `GetMaxNitroPoints`, `ResetNitroPoints`;
+- `ActivateSpeederBoost`, `ActivateSpeederSlowDown`;
+- `EnterDriftArea`, `ExitDriftArea`;
+- `ForceFlatSpin`;
+- `Wreck`, `Respawn`, `RespawnAt`;
+- race completion/win state, lap, player identity and local/remote/multiplayer state;
+- forced playback nitro-level setters and resetters.
+
+These names establish distinct race-state and nitro/drift control interfaces. They do not reveal the numeric nitro accumulation equation or boost duration.
+
+### Race
+
+The Race interface exposes setup, race start/finish/cancel callbacks, synchronous race lifecycle callbacks, racer enumeration, racer count, race time, game-mode type, A-to-B mode, replay setup/start/recording and SmartDrive-tag controls.
+
+### Dynamic collision and force generation
+
+The DynamicCollision interface exposes:
+
+- linear and angular velocity getters/setters;
+- impulse application by force or speed;
+- dynamic/kinematic mode switching;
+- world/local position and rotation setters.
+
+DynamicBreakable exposes impulse application and dynamic/kinematic state changes. ForceGenerator exposes enable/disable, loop state, position/rotation, strength multiplier and a separate strength multiplier for flat-spin behavior.
+
+This is a meaningful mechanics surface: it shows that the game does not represent every collision object as a static scene prop. Dynamic collision and force-generation systems are available to gameplay scripts.
+
+### Input and handling modes
+
+The binary contains control labels for SmartDrive, TouchDrive, tap-to-steer, tilt-to-steer, manual controls, gamepad modes and steering-wheel modes. It also contains action labels for drift, left/right drift, nitro, perfect nitro, shockwave, flat spin, acceleration, braking and steering.
+
+Relevant parameter-like strings include:
+
+- `powerTrainThrottle`
+- `powerTrainBrake`
+- `inputThrottle`
+- `steeringSensitivity`
+- `driftTorqueWornMultiplier`
+- `useCarVisualBrake`
+
+These are useful search anchors for the next native-function pass. They do not establish the values or exact mathematical meaning of the associated parameters.
+
+### What is not yet reconstructed
+
+The current static evidence does not yet recover:
+
+- the actual vehicle rigid-body integration scheme;
+- tyre slip-angle and grip curves;
+- lateral/longitudinal force equations;
+- mass, centre-of-mass and inertia tables;
+- suspension spring/damper coefficients;
+- aerodynamic drag/downforce coefficients;
+- drift steering and grip interpolation;
+- nitro charge, consumption and boost curves;
+- collision solver settings or contact material coefficients.
+
+Those require Ghidra decompilation of relevant native functions, decoding of the vehicle configuration payloads and, ideally, authorized runtime measurements.
+
+## 5. Audio and vehicle sound systems
+
+The `so.apk` split contains `assets/so.pack`, a 442,530,694-byte ZIP container. Its inner archive contains 78 extensionless entries and approximately 442.5 MB expanded data. The first-pass scan found GZIP and ZLIB signatures in some payloads, but most entries remain opaque.
+
+Sampled entries reveal:
+
+- a `Voxarch1` marker and a `music.voxdata` label;
+- music asset references using `.mpc` names;
+- a second observed binary header, `Vxvs`, with version-like strings such as `0.1.0` and `0.0.4`;
+- vehicle sound labels including startup, clutch, idle, engine load/off-load, generic gear effects, turbo and supercharger;
+- model-specific sound names such as Camaro, Porsche and Mustang variants.
+
+The `Vxvs` payload is not yet decoded. The labels establish a structured, vehicle-specific soundbank surface, but do not yet reveal the audio middleware or complete playback graph.
+
+## 6. Content delivery and asset layout
+
+The acquired bundle contains 14 APK splits:
+
+- one base application APK;
+- ARM64 and density configuration splits;
+- eleven asset-pack splits: `gin`, `lm`, `main`, `mdc`, `mde`, `obb`, `prb`, `sk`, `so`, `tex` and `tex_lowres`.
+
+The asset-pack manifests contain install-time delivery markers. Native exports include Play Asset Delivery manager functions for requesting pack information/downloads, querying download state, obtaining pack locations and requesting removal.
+
+The initial inventory found 41,472 packaged asset files and 3,838,579,119 expanded asset bytes. Large groups include:
+
+| Group | Files | Expanded bytes |
+|---|---:|---:|
+| tex | 8,759 | 874,485,741 |
+| sk | 23 | 492,284,071 |
+| mdc | 394 | 453,137,231 |
+| mde | 14,021 | 441,451,931 |
+| so.pack | 1 | 442,530,694 |
+| gin | 2,467 | 404,624,360 |
+| lm | 1,079 | 317,772,116 |
+| main | 2,777 | 229,059,299 |
+| prb | 1,107 | 166,325,027 |
+| tex_lowres | 10,728 | 6,301,693 |
+
+Most asset names are extensionless and hash-like. That explains why the first known-extension PIG/Clara/PVR parsers returned no useful model or track inventory: the asset-selection logic has not yet decoded the hashed group formats. It does not mean that the game contains no models, tracks or textures.
+
+## 7. Game services and networking
+
+The native library includes Asio, TLS and WebSocket++ indicators, along with GameAPI JNI bridges. A serialized request-name registry contains hundreds of service request names, including career race start/finish, multiplayer-series matchmaking/race lifecycle, party rooms, tournaments, split-screen, Gauntlet, special events and progression/purchase flows.
+
+These names show that the Android binary contains a broad service integration layer. They do not establish whether a particular gameplay variable is server-authoritative, the exact network message schema, anti-cheat checks or latency compensation. Those questions require function-level analysis and authorized runtime observation.
+
+## 8. Reconstruction status and next technical passes
+
+| Area | Current evidence | Remaining gap |
+|---|---|---|
+| Engine identity | JetEngine and module build paths identified | Recover module boundaries and native call graph |
+| Rendering | Backend indicators and shader resources identified | Function-level pipeline and device selection |
+| Vehicle dynamics | Racer, Race, collision and force APIs identified | Equations, parameters and vehicle records |
+| Audio | Sound-bank labels and headers identified | Decode Vxvs/Voxarch payload structures |
+| Content delivery | 14 splits and install-time asset packs inventoried | Decode extensionless pack formats |
+| Networking | Service/request names and transport indicators identified | Message schemas and authority model |
+| Native pseudocode | Ghidra pipeline exists | Previous run's exporter had API compile errors; corrected exporter is being rerun |
+| Managed code | Best-effort JADX output and class index produced | JADX exited with errors; reconstruction is incomplete |
+
+### Integrity and tooling caveats
+
+The acquired bundle MD5 did not match the third-party listing's claimed MD5, although the pinned base APK SHA-256 matched. The split APKs shared one signing-certificate fingerprint. A matching certificate across splits establishes bundle consistency, not independent proof of publisher identity.
+
+JADX produced a partial reconstruction and exited with code 3, reporting 913 errors. Ghidra's first attempt did not produce function pseudocode because the exporter used an outdated task-monitor method and analysis timed out. The task-monitor API has been corrected and a new Ghidra workflow has been started; its output must be inspected before claiming native-function reconstruction is complete.
+
+**Current conclusion:** The native engine can now be identified as Gameloft's JetEngine stack, with concrete rendering, scripting, collision, force-generation, race-service and asset-delivery interfaces mapped. The next limiting factor is no longer acquisition; it is decoding hashed asset payloads and completing native function-level analysis to recover actual physics equations and parameter tables.
