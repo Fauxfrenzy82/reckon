@@ -78,11 +78,22 @@ def main() -> int:
         "ActivateSpeederBoost", "GainNitroPoints", "EnterDriftArea", "ExitDriftArea"), 400)
     gameplay_logic_paths = uniq([v for v in values if "A9-gameplay-logic" in v], 200)
     vehicle_definition_types = find(("ICarPhysicsDefData", "ICarPreWorstPhysicsDefData",
-        "ICarChassisDefData", "ICarDefData", "ITrafficCarDefData", "IPoliceCarDefData",
-        "ICameraCarDefData"), 100)
+        "ICarChassisDefData", "ICarDefData", "ICarHandlingTemplateData",
+        "ICarBehaviorDefData", "ICarLogicDefData", "ICarSoundDefData",
+        "ICarVisualDefData", "ICarBackTrailsDefData", "ICarSkidTrailsDefData",
+        "ICarCustomAnimationsDefData", "ICarFilterDefData", "ITrafficCarDefData",
+        "IPoliceCarDefData", "ICameraCarDefData", "ISpeederCarEffectsEffectsDefData",
+        "ITrackDefData", "IReplayDefData"), 150)
     physics_parameters = find(("driftMu", "gripFallOffStart", "gripFallOffEnd",
-        "steeringWheelPhysicsAngle_rad", "driftTorqueWornMultiplier",
-        "powerTrainThrottle", "powerTrainBrake", "inputThrottle", "steeringSensitivity"), 100)
+        "steeringWheelPhysicsAngle_rad", "driftTorqueWornMultiplier", "tireWearParams",
+        "energyRegenerationPerSecondWhenDrifting", "minEnergyPerPickup",
+        "optAngularVelocity", "flatSpinDirection", "optNitroLevel", "isReversing",
+        "rammingPhase", "maxEnergy", "victimsUnderspeedCountdown", "victimsMinSpeed",
+        "aggression", "effectRadius", "keepUpDuration", "accumulated_time_s",
+        "isInvulnerableToHumanRacersDueToLag", "slipstreamIntensity",
+        "powerTrainThrottle", "powerTrainBrake", "inputThrottle", "steeringSensitivity"), 150)
+    racer_roles = find(("LocalPlayer, LocalAI, RemotePlayer, RemoteAI"), 10)
+    game_mode_labels = find(("Classic, TimeAttack, Chase, MoneyRun, Takedown, Collector, Drift, Endurance, Fighter"), 10)
     platform = find(("libGLESv2.so", "libGLESv3.so", "libEGL.so", "libOpenSLES.so",
         "libvulkan.so", "AssetPackManager", "JNI_OnLoad", "GameActivity_onCreate",
         "DoPrewarmMetashaders", "PrewarmScheduledItems"), 300)
@@ -190,6 +201,8 @@ def main() -> int:
         "gameplay_logic_source_paths": gameplay_logic_paths,
         "vehicle_definition_type_indicators": vehicle_definition_types,
         "physics_parameter_name_indicators": physics_parameters,
+        "racer_role_labels": racer_roles,
+        "game_mode_labels": game_mode_labels,
         "interpretation": "Interfaces expose racer/race state, drift/nitro actions, collision impulses and velocities, dynamic/kinematic switching, breakables, force generators, replay and race-track triggers. Separate A9-gameplay-logic source paths identify PhysicsContext, CarLogicComponent, AI directors and local/remote car-physics proxies. Named grip/drift/steering fields are present, but numeric physics constants and integrators are not yet recovered."},
       "network_and_game_services": {"indicators": network, "race_multiplayer_request_names": requests,
         "interpretation": "Native networking and career, multiplayer-series, party, tournament, split-screen and Gauntlet request surfaces are present; packet formats and server authority are not established."},
@@ -229,7 +242,10 @@ def main() -> int:
       "- Control/dynamics indicators: " + ", ".join(gameplay[:45]),
       "- Gameplay-logic source paths: " + ", ".join(gameplay_logic_paths[:20]),
       "- Vehicle definition types: " + ", ".join(vehicle_definition_types[:20]),
-      "- Physics/handling parameter names: " + ", ".join(physics_parameters), "",
+      "- Physics/handling parameter names: " + ", ".join(physics_parameters),
+      "- Racer role labels: " + ", ".join(racer_roles),
+      "- Game mode labels: " + ", ".join(game_mode_labels), "",
+      "Car data interfaces are split into physics, handling-template, chassis, logic, behavior, visual, sound, custom-animation, skid-trail and back-trail definitions. Additional field names cover tire wear, grip falloff, drift friction, angular velocity, flat-spin direction, nitro level, reversing, ramming, slipstream and energy regeneration. These names expose configuration dimensions, not their calibrated values or complete update equations.",
       "Embedded source paths identify PhysicsContext, CarLogicComponent, time-based AI director code, and separate local/remote car-physics component proxies. Vehicle definition interfaces include car physics and chassis data types. Named fields such as driftMu, gripFallOffStart and gripFallOffEnd suggest explicit grip/drift tuning surfaces, but their units and exact semantics are not proven.",
       "The exposed dynamics surface includes linear/angular velocity access, impulse application, dynamic/kinematic switching, racer wreck/respawn, drift areas, nitro-point gain/reset and speeder boost activation. Exact integrators, tyre models, grip curves, suspension coefficients, mass values and nitro equations remain unrecovered.", "",
       "## Android host and shader prewarming", "",
