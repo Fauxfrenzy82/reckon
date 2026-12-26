@@ -22,6 +22,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.regex.Pattern;
 
+// Targeted xref-based decompilation; no native code is executed.
 public class ExportGameFunctions extends GhidraScript {
     private static final Pattern KEYWORDS = Pattern.compile(
         "(?i)(Vulkan|Jet-gpu|Jet-draw|Jet-scene|SPIR-V|MetaShader|Prewarm|" +
