@@ -271,7 +271,18 @@
             "surfaceCreated",
             "surfaceChanged",
             "surfaceDestroyed"
-          ]
+          ],
+          "prewarm_process_names": [
+            ":prewarmProccess",
+            ":prewarmProcess1",
+            ":prewarmProcess2",
+            ":prewarmProcess3",
+            ":prewarmProcess4",
+            ":prewarmProcess5",
+            ":prewarmProcess6",
+            ":prewarmProcess7"
+          ],
+          "prewarm_processes_confirmed_by_manifest": true
         },
         "racer_role_labels": [
           "LocalPlayer",
