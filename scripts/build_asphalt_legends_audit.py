@@ -1,7 +1,17 @@
 #!/usr/bin/env python3
 """Build a static, non-executing inventory and evidence-led Asphalt Legends report."""
 from __future__ import annotations
-import argparse, collections, hashlib, json, os, pathlib, re, shutil, subprocess, tempfile, zipfile
+import argparse
+import collections
+import hashlib
+import json
+import os
+import pathlib
+import re
+import shutil
+import subprocess
+import tempfile
+import zipfile
 
 PACKAGE = "com.gameloft.android.ANMP.GloftA9HM"
 VERSION = "54.1.0a"
@@ -83,10 +93,12 @@ def main():
                     asset_bytes += item.file_size
                 if item.filename.endswith(".dex"):
                     d = {"path": item.filename, "bytes": item.file_size}
-                    dex.append(d); dex_all.append({"split": row["name"], **d})
+                    dex.append(d)
+                    dex_all.append({"split": row["name"], **d})
                 if item.filename.startswith("lib/") and item.filename.endswith(".so"):
                     n = {"path": item.filename, "bytes": item.file_size}
-                    native.append(n); native_all.append({"split": row["name"], **n})
+                    native.append(n)
+                    native_all.append({"split": row["name"], **n})
                 if item.filename.lower().endswith((".zip", ".obb")) and item.file_size <= 1024**3:
                     try:
                         with tempfile.NamedTemporaryFile(suffix=".zip") as tmp:
@@ -112,14 +124,19 @@ def main():
                     "asset_entry_count": asset_count, "asset_expanded_bytes": asset_bytes,
                     "top_level_counts": dict(sorted(roots.items())),
                     "extension_counts": dict(sorted(exts.items())),
-                    "largest_entries": sorted(largest, key=lambda x: x["expanded"], reverse=True)[:60],
+                    "largest_entries": sorted(
+                        largest, key=lambda x: x["expanded"], reverse=True
+                    )[:60],
                     "native_libraries": native, "dex_files": dex})
     evidence = {"bundle": hashes, "split_count": len(rows), "bundle_entry_count": len(infos),
                 "bundle_expanded_bytes": expanded_total, "splits": rows,
                 "native_libraries": native_all, "dex_files": dex_all,
                 "nested_archives": nested, "non_execution": True}
     (root / "bundle-and-splits.json").write_text(json.dumps(evidence, indent=2) + "\n")
-    analyzer = shutil.which("apkanalyzer") or str(pathlib.Path(os.environ.get("ANDROID_HOME", "/usr/local/lib/android/sdk")) / "cmdline-tools/latest/bin/apkanalyzer")
+    sdk_root = pathlib.Path(os.environ.get("ANDROID_HOME", "/usr/local/lib/android/sdk"))
+    analyzer = shutil.which("apkanalyzer") or str(
+        sdk_root / "cmdline-tools/latest/bin/apkanalyzer"
+    )
     summary = subprocess.run([analyzer, "apk", "summary", str(base)], capture_output=True,
                              text=True, check=False)
     (root / "apk-summary.txt").write_text(summary.stdout + summary.stderr)
@@ -141,7 +158,8 @@ def main():
           "- Native libraries: " + str(len(native_all)), "- DEX files: " + str(len(dex_all)),
           "- Nested ZIP/OBB archives recognized: " + str(len(nested)), "",
           "## Split inventory", "",
-          "| Split APK | Bytes | Entries | Expanded bytes | Asset entries | Native libraries | DEX |",
+          ("| Split APK | Bytes | Entries | Expanded bytes | Asset entries | "
+           "Native libraries | DEX |",
           "|---|---:|---:|---:|---:|---:|---:|"]
     for r in sorted(rows, key=lambda x: x["bytes"], reverse=True):
         md.append("| " + r["name"] + " | " + f"{r['bytes']:,}" + " | " +
@@ -155,9 +173,12 @@ def main():
     md += ["", "## Nested archive signatures", ""]
     if nested:
         for x in nested:
-            md.append("- " + x["split"] + "::" + x["path"] + ": " + str(x["entries"]) +
-                      " entries; " + f"{x['expanded_bytes']:,}" + " expanded bytes; format counts " +
-                      json.dumps(x["custom_asset_counts"], sort_keys=True))
+            md.append(
+                "- " + x["split"] + "::" + x["path"] + ": " + str(x["entries"])
+                + " entries; " + f"{x['expanded_bytes']:,}"
+                + " expanded bytes; format counts "
+                + json.dumps(x["custom_asset_counts"], sort_keys=True)
+            )
     else:
         md.append("No nested ZIP/OBB archives were recognized by the bounded scan.")
     md += ["", "## Native and managed-code evidence", "",
