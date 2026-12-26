@@ -30,6 +30,17 @@ Its dynamic dependencies include `libGLESv2.so`, `libGLESv3.so`, `libEGL.so`, `l
 
 The library exports `GameActivity_onCreate` and `JNI_OnLoad`, alongside extensive JNI bridges. This establishes a native-first game runtime hosted by Android integration code.
 
+The managed Android wrapper adds further architectural detail:
+
+- `CommonActivity` extends Gameloft's `JPal` base and defines the native library name as `Asphalt9`.
+- Its explicit application phases are Menu, MenuReload, Loading, Gameplay and GameplayEndRace.
+- `PrewarmService` is accompanied by seven sibling service classes. `MultiprocessPrewarmerManager` binds the eight services and coordinates them through Android Messenger IPC.
+- The services expose native operations for metashader prewarming, entry-point GPU setup, scheduled/no-entry-point prewarming and flushing cache blobs to disk.
+- The prewarm service returns a cache filename ending in `device_vulkan.cache`. Non-retail builds also set a Tracy profiling port marker (8087).
+- Service connections report bind/death/disconnect events back to native code.
+
+This is direct Java/DEX evidence of a multiprocess shader-preparation path and a Vulkan-related cache path. It does not prove Vulkan is the selected renderer on every Android device, nor does the source establish the measured performance benefit.
+
 The native library contains an explicit `JetEngine` marker. Embedded build paths identify:
 
 - **Jet-gpu** — GPU device and command-buffer infrastructure, including Vulkan hardware/software command-buffer and compute-command-buffer code.
