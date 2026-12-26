@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Build a static, non-executing inventory and evidence-led Asphalt Legends report."""
 from __future__ import annotations
-import argparse, collections, hashlib, json, pathlib, re, shutil, subprocess, tempfile, zipfile
+import argparse, collections, hashlib, json, os, pathlib, re, shutil, subprocess, tempfile, zipfile
 
 PACKAGE = "com.gameloft.android.ANMP.GloftA9HM"
 VERSION = "54.1.0a"
@@ -55,7 +55,7 @@ def main():
                          "sha256": digest(target), "path": str(target)})
     if not rows:
         raise SystemExit("No APK splits found")
-    bases = [r for r in rows if re.search(r"(^|[-_])54\\.1\\.0a|^Asphalt", r["name"], re.I)]
+    bases = [r for r in rows if re.search(r"(^|[-_])54\.1\.0a|^Asphalt", r["name"], re.I)]
     if not bases:
         bases = [r for r in rows if "base" in r["name"].lower()]
     if len(bases) != 1:
@@ -119,7 +119,7 @@ def main():
                 "native_libraries": native_all, "dex_files": dex_all,
                 "nested_archives": nested, "non_execution": True}
     (root / "bundle-and-splits.json").write_text(json.dumps(evidence, indent=2) + "\n")
-    analyzer = shutil.which("apkanalyzer") or "/opt/android-sdk/cmdline-tools/latest/bin/apkanalyzer"
+    analyzer = shutil.which("apkanalyzer") or str(pathlib.Path(os.environ.get("ANDROID_HOME", "/usr/local/lib/android/sdk")) / "cmdline-tools/latest/bin/apkanalyzer")
     summary = subprocess.run([analyzer, "apk", "summary", str(base)], capture_output=True,
                              text=True, check=False)
     (root / "apk-summary.txt").write_text(summary.stdout + summary.stderr)
