@@ -296,8 +296,13 @@ def main() -> int:
                     "truncated_wave_chunks_at_sample_boundary": truncated_waves
                 })
     all_vxvs_waves = [wave for sample in vxvs for wave in sample["complete_wave_chunks"]]
+    all_vxvs_labels = sorted(set(label for sample in vxvs for label in sample["sound_labels"]))
+    vxvs_vehicle_names = sorted(set(match.group(1) for label in all_vxvs_labels
+        if (match := re.match(r"(.+?)_(?:Startup|Lp_)", label))))
     vxvs_summary = {
         "sample_files": len(vxvs),
+        "vehicle_name_prefixes": vxvs_vehicle_names,
+        "distinct_sound_labels": len(all_vxvs_labels),
         "complete_wave_chunks_in_sampled_prefixes": len(all_vxvs_waves),
         "truncated_wave_chunks_at_1mb_sample_boundary": sum(x["truncated_wave_chunks_at_sample_boundary"] for x in vxvs),
         "codec_counts": dict(collections.Counter(x["codec"] for x in all_vxvs_waves)),
@@ -452,6 +457,10 @@ def main() -> int:
       "- Expanded asset bytes: " + str(opaque.get("asset_expanded_bytes", "not supplied")),
       "- Vehicle-specific sound-bank samples: " + str(len(sound_samples)),
       "- Samples with observed Vxvs header: " + str(len(vxvs)),
+      "- Complete Vxvs WAV chunks in sampled prefixes: " + str(vxvs_summary["complete_wave_chunks_in_sampled_prefixes"]),
+      "- Vxvs codec counts: " + json.dumps(vxvs_summary["codec_counts"]),
+      "- Vxvs sample-rate counts: " + json.dumps(vxvs_summary["sample_rate_counts"]),
+      "- Vxvs vehicle-name prefixes: " + ", ".join(vxvs_vehicle_names[:40]),
       "- Parsed Voxarch v1 archives: " + str(len(voxarch_indexes)),
       "- Voxarch entry inventory: " + (json.dumps({"count":voxarch_indexes[0]["entry_count"],"extensions":voxarch_indexes[0]["extension_counts"],"payload_bytes":voxarch_indexes[0]["payload_bytes"]}) if voxarch_indexes else "not parsed"), "",
       "The Voxarch v1 table is parsed from the preserved 1 MiB sample: it yields each embedded filename, byte size and offset without needing to extract or decode the audio payloads. VXN is a segmented Gameloft music format; the vgmstream parser identifies the Asphalt 9 codec as Musepack (codec 0x0800) and exposes per-segment offsets, sizes and sample counts.",
