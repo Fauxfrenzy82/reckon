@@ -147,13 +147,14 @@ def main() -> int:
 
     java_evidence = {}
     if args.jadx_root and args.jadx_root.is_dir():
-        def java_text(name: str) -> str:
-            file = args.jadx_root / name
+        def java_text(package: str, name: str) -> str:
+            file = args.jadx_root / package / name
             return file.read_text(encoding="utf-8", errors="replace") if file.is_file() else ""
-        common = java_text("CommonActivity.java")
-        prewarm = java_text("PrewarmService.java")
-        manager = java_text("MultiprocessPrewarmerManager.java")
-        connection = java_text("PrewarmServiceConnection.java")
+        common = java_text("asphalt9", "CommonActivity.java")
+        prewarm = java_text("asphalt9", "PrewarmService.java")
+        manager = java_text("asphalt9", "MultiprocessPrewarmerManager.java")
+        connection = java_text("asphalt9", "PrewarmServiceConnection.java")
+        jpal = java_text("jpal", "JPal.java")
         phases = re.findall(r'new GamePhase\("([^"]+)"', common)
         services = sorted(set(re.findall(r"(PrewarmService[0-7]?)\.class", manager)))
         native_methods = []
@@ -164,11 +165,20 @@ def main() -> int:
         cache_match = re.search(r'return\s+getClass\(\)\.getSimpleName\(\)\.concat\("([^"]+)"\)', prewarm)
         library_match = re.search(r'LIB_NAME\s*=\s*"([^"]+)"', common)
         parent_match = re.search(r'class\s+CommonActivity\s+extends\s+(\w+)', common)
+        jpal_parent_match = re.search(r'class\s+JPal\s+extends\s+(\w+)', jpal)
         java_evidence = {
             "source_files_found": sum(bool(x) for x in (common, prewarm, manager, connection)),
             "common_activity_parent": parent_match.group(1) if parent_match else None,
+            "jpal_parent": jpal_parent_match.group(1) if jpal_parent_match else None,
             "native_library_name": library_match.group(1) if library_match else None,
             "game_phase_states": phases,
+            "native_frame_callback": "OnDoFrame" in jpal and "doFrame(long" in jpal,
+            "native_frame_time_forwarded": "OnDoFrame(this.mNativeContext, j3)" in jpal,
+            "choreographer_frame_pacing": "Choreographer.FrameCallback" in jpal,
+            "surface_frame_rate_api": "surface.setFrameRate" in jpal,
+            "display_refresh_rate_queries": "GetMaximumRefreshRate" in jpal and "GetSupportedRefreshRates" in jpal,
+            "thermal_status_monitoring": "getCurrentThermalStatus" in jpal,
+            "surface_lifecycle_callbacks": [name for name in ("surfaceCreated", "surfaceChanged", "surfaceDestroyed") if name in jpal],
             "prewarm_service_process_count": len(services),
             "prewarm_service_classes": services,
             "native_bridge_methods": uniq(native_methods, 100),
@@ -253,7 +263,8 @@ def main() -> int:
       "## Android host and shader prewarming", "",
       "- Java wrapper evidence: " + JSON.stringify(java_evidence),
       "",
-      "The Android host is CommonActivity, which loads the Asphalt9 native library. The decompiled wrapper identifies eight prewarm service classes managed through Messenger/ServiceConnection IPC, with native callbacks for metashader and GPU-item prewarming. The service exposes a device_vulkan.cache filename and a Tracy port marker in non-retail builds. These are code-path indicators; actual process scheduling and cache hit rates need runtime profiling.", "",
+      "The Android host is CommonActivity, which loads the Asphalt9 native library through JPal, a subclass of Android GameActivity. JPal implements Choreographer.FrameCallback and forwards each frame timestamp to native OnDoFrame while scheduling the next callback. It also supports surface.setFrameRate, enumerates supported display refresh rates, monitors Android thermal status and handles surface lifecycle events. This establishes a vsync-driven native frame entry point, but not whether simulation uses a fixed timestep or how rendering and physics are decoupled.",
+      "The decompiled wrapper identifies eight prewarm service classes managed through Messenger/ServiceConnection IPC, with native callbacks for metashader and GPU-item prewarming. The service exposes a device_vulkan.cache filename and a Tracy port marker in non-retail builds. These are code-path indicators; actual process scheduling and cache hit rates need runtime profiling.", "",
       "## Race and online services", "",
       "- Request/API indicators: " + ", ".join(requests[:80]),
       "- Native network indicators: " + ", ".join(network[:25]), "",
