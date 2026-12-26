@@ -42,8 +42,8 @@ def main():
         raise SystemExit("Acquired bundle is not a readable ZIP/APKS container")
     hashes = {"bytes": bundle.stat().st_size, "md5": digest(bundle, "md5"),
               "sha256": digest(bundle)}
-    if hashes["md5"] != BUNDLE_MD5:
-        raise SystemExit("Bundle MD5 mismatch: " + hashes["md5"])
+    hashes["md5_matches_listing"] = hashes["md5"] == BUNDLE_MD5
+    hashes["listing_md5"] = BUNDLE_MD5
     split_dir = root / "splits"
     split_dir.mkdir(exist_ok=True)
     rows, nested, native_all, dex_all = [], [], [], []
@@ -144,7 +144,9 @@ def main():
         raise SystemExit("apkanalyzer failed or package identity mismatch")
     md = ["# Asphalt Legends 54.1.0a — static acquisition and reverse-engineering audit", "",
           "- Package: " + PACKAGE, "- Bundle bytes: " + f"{hashes['bytes']:,}",
-          "- Bundle MD5: " + hashes["md5"] + " (matches APK.HOUSE listing)",
+          "- Bundle MD5: " + hashes["md5"],
+          "- APK.HOUSE listed MD5: " + BUNDLE_MD5,
+          "- Bundle MD5 matches listing: " + str(hashes["md5_matches_listing"]),
           "- Bundle SHA-256: " + hashes["sha256"], "- APK splits: " + str(len(rows)),
           "- Base APK SHA-256: " + digest(base) + " (matches published base hash)", "",
           "## Evidence boundary", "",
