@@ -192,6 +192,8 @@ The 467 method-like entries are distributed across 48 scripting namespaces. The 
 
 This exposes more than the core vehicle model: the scripting layer has substantial post-processing, camera, garage, cinematic/movie, particle, UI, tutorial, police, replay and sound interfaces. It is a broad gameplay integration surface on top of the native engine.
 
+The PostFX interface explicitly exposes controls for bloom, bokeh, depth of field, color grading, film grain, god rays, rain drops, screen-space reflections, shockwave effects and tone mapping/eye adaptation. The replay interface exposes replay-camera selection, camera layers and playback-speed controls. The Movie interface supports play/pause/stop, seeking, looping and time-ratio control. The Garage interface exposes custom car animations and moving-part animation controls. These are callable script interfaces, not merely shader-name guesses.
+
 These names are search anchors for the native-function pass. They do not establish parameter values or the exact mathematical meaning of each field.
 
 ### What is not yet reconstructed
