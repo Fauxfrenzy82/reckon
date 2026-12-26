@@ -18,8 +18,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: asphalt-legends-54-1-${{ github.sha }}
-  cancel-in-progress: false
+  group: asphalt-legends-54-1-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   acquire-and-audit:
