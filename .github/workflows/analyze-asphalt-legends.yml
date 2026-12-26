@@ -34,7 +34,32 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p artifacts/asphalt-legends-54.1.0a reports/asphalt-legends-54.1.0a
-          DOWNLOAD_URL="https://dlapk1106.apk.house/storage/23/653/696/653696/split/665605/Asphalt.zip?s=72bhyYqBeo8rTi_O-AvBeQ&e=1798353321&lang=en&apk_id=495980&file_id=3568478&split_id=665605&premium_speed=0"
+          python - <<'PY'
+          from html.parser import HTMLParser
+          from urllib.parse import urljoin
+          import urllib.request
+          page = "https://apk.house/download?split=665605/3568478/asphalt-9-legends-2018s-new-arcade-racing-game"
+          request = urllib.request.Request(page, headers={"User-Agent":"Mozilla/5.0"})
+          html = urllib.request.urlopen(request, timeout=45).read().decode("utf-8", "replace")
+          class Links(HTMLParser):
+              def __init__(self):
+                  super().__init__(); self.links=[]; self.active=None
+              def handle_starttag(self, tag, attrs):
+                  if tag == "a":
+                      self.active = dict(attrs).get("href")
+              def handle_data(self, data):
+                  if self.active and "start download" in data.lower():
+                      self.links.append(self.active)
+              def handle_endtag(self, tag):
+                  if tag == "a": self.active=None
+          parser=Links(); parser.feed(html)
+          candidates=[urljoin(page, x) for x in parser.links if x]
+          if not candidates:
+              raise SystemExit("APK.HOUSE did not expose its Start download link; acquisition stopped.")
+          print(candidates[0])
+          open("/tmp/asphalt-download-url","w").write(candidates[0])
+          PY
+          DOWNLOAD_URL="$(cat /tmp/asphalt-download-url)"
           curl --fail --location --retry 5 --retry-all-errors --retry-delay 5 \
             --connect-timeout 30 --max-time 14400 \
             -H "User-Agent: Mozilla/5.0" \
