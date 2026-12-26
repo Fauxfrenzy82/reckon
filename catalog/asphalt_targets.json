@@ -13,30 +13,133 @@
         "Asphalt 9: Legends"
       ],
       "package_id": "com.gameloft.android.ANMP.GloftA9HM",
-      "latest_observed_version": "54.0.5a",
-      "latest_observed_date": "2026-12-09",
+      "latest_observed_version": "54.1.0a",
+      "latest_observed_date": "2026-12-26",
       "min_android": "9.0+",
       "official_store": "https://play.google.com/store/apps/details?id=com.gameloft.android.ANMP.GloftA9HM",
       "binary_candidates": [
         {
-          "source": "APKPure",
-          "url": "https://apkpure.net/asphalt9-legends-apk/com.gameloft.android.ANMP.GloftA9HM",
-          "version": "54.0.5a",
-          "reported_sha256": "e674bb30accbbff410e35d7f856ca938d6be8782ecb02281a8e61ea17f76a67b",
-          "reported_size": "3.7 GB",
+          "source": "APK.HOUSE",
+          "version": "54.1.0a",
+          "reported_md5": "6f2333477bdb00e94b6e38d27b6399b5",
+          "reported_size": "approximately 4.0 GB",
           "trust": "third_party_candidate",
-          "note": "Source-reported checksum; not independently verified by Reckon."
-        },
-        {
-          "source": "APKMirror",
-          "url": "https://www.apkmirror.com/playstore_category/game_racing/",
-          "version": "53.5.3a",
-          "trust": "third_party_listing_only",
-          "note": "Older listing, not the newest observed version."
+          "note": "Acquired APKS bundle's computed MD5 did not match this listing checksum. The base APK SHA-256 matched the pinned value; all 14 split APKs shared one signer fingerprint."
         }
       ],
-      "acquisition_status": "not_acquired",
-      "signature_status": "not_verified"
+      "acquisition_status": "acquired",
+      "signature_status": "consistent_across_14_splits",
+      "latest_observed_version_code": 5401000,
+      "audit_status": "static_first_pass_complete_engine_reconstruction_pipeline_added",
+      "verified_artifact": {
+        "version_name": "54.1.0a",
+        "version_code": 5401000,
+        "package_id": "com.gameloft.android.ANMP.GloftA9HM",
+        "bundle_bytes": 4004442842,
+        "bundle_md5": "784e1252a2538849b4e060e1a1a0d357",
+        "bundle_sha256": "416cc43d72486bc38b43fb03aa2859206ed6e5d2003ee448f3f2c4854ba44019",
+        "source_reported_md5": "6f2333477bdb00e94b6e38d27b6399b5",
+        "bundle_md5_matches_source": false,
+        "base_apk_sha256": "003300d02cbe458ccdd3bfa0d4240d8389db9d8343ccbe90673e1b55c5ed7980",
+        "split_count": 14,
+        "native_library_count": 21,
+        "dex_file_count": 11,
+        "asset_file_count": 41472,
+        "asset_expanded_bytes": 3838579119,
+        "core_native_library": "libAsphalt9.so",
+        "core_native_library_bytes": 343690424,
+        "signer_sha1": "ebb8a6588f7289488f8d30d11dc020bc8d4cfb0c",
+        "signer_sha256": "2173a248e2b11f9760b9167f398b183c92816cf8fc74afd3c64b22eddf50481c",
+        "signer_consistent_across_all_splits": true,
+        "publisher_identity_independently_anchored": false,
+        "github_actions_run_id": 51917067273,
+        "audit_artifact_id": 17900625615,
+        "split_artifact_id": 17900376696,
+        "audit_artifact_sha256": "504d2b2a5014d2809310656676596278c1a9d45643e2ea57befc879c727cad4f",
+        "split_artifact_sha256": "9282a3ec0269616c7eb90df746c1eb2817f3b2c80a1c5f4aa45a3aa634ab042f",
+        "jadx_status": "partial_exit_code_3",
+        "jadx_reported_errors": 913,
+        "gameloft_java_class_count": 319,
+        "ghidra_status": "rerun_in_progress_after_exporter_api_fix",
+        "engine_reconstruction_report": "docs/audits/ASPHALT_LEGENDS_54_1_0A_ENGINE_RECONSTRUCTION.md"
+      },
+      "static_analysis_evidence": {
+        "status": "first_pass_complete",
+        "native_library": "libAsphalt9.so",
+        "native_library_size_bytes": 343690424,
+        "engine_marker": "JetEngine",
+        "identified_modules": [
+          "Jet-gpu",
+          "Jet-draw",
+          "Jet-scene",
+          "MetaShaderBuilder"
+        ],
+        "embedded_jet_shader_resource_count": 32,
+        "scripting_api_symbol_count": 661,
+        "scripting_method_symbol_count": 467,
+        "scripting_method_namespace_count": 48,
+        "asset_delivery_splits": [
+          "gin",
+          "lm",
+          "main",
+          "mdc",
+          "mde",
+          "obb",
+          "prb",
+          "sk",
+          "so",
+          "tex",
+          "tex_lowres"
+        ],
+        "asset_groups": {
+          "tex": {
+            "files": 8759,
+            "bytes": 874485741
+          },
+          "sk": {
+            "files": 23,
+            "bytes": 492284071
+          },
+          "mdc": {
+            "files": 394,
+            "bytes": 453137231
+          },
+          "mde": {
+            "files": 14021,
+            "bytes": 441451931
+          },
+          "so_pack": {
+            "files": 1,
+            "bytes": 442530694
+          },
+          "gin": {
+            "files": 2467,
+            "bytes": 404624360
+          },
+          "lm": {
+            "files": 1079,
+            "bytes": 317772116
+          },
+          "main": {
+            "files": 2777,
+            "bytes": 229059299
+          },
+          "prb": {
+            "files": 1107,
+            "bytes": 166325027
+          },
+          "tex_lowres": {
+            "files": 10728,
+            "bytes": 6301693
+          }
+        },
+        "so_pack_inner_entries": 78,
+        "so_pack_inner_expanded_bytes": 442516676,
+        "observed_vxvs_soundbank_sample_headers": 29,
+        "exact_vehicle_physics_constants_recovered": false,
+        "runtime_profiling_performed": false,
+        "native_function_pseudocode_complete": false
+      }
     },
     {
       "id": "asphalt-8-android",
