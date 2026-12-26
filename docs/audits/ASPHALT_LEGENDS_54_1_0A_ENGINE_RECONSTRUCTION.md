@@ -147,7 +147,11 @@ Additional embedded build-path strings expose a separate `A9-gameplay-logic` lay
 - `Multiplayer/Client/LocalCarPhysicsComponentProxy.cpp`
 - `Multiplayer/Client/RemoteCarPhysicsComponentProxy.cpp`
 
-Typed data-interface names include `ICarPhysicsDefData`, `ICarPreWorstPhysicsDefData`, `ICarChassisDefData` and `ICarDefData`, alongside traffic/police/camera car definition interfaces. This indicates a vehicle-definition layer distinct from the generic Jet scene/rendering layer, and separate local/remote car-physics proxy classes. The names `driftMu`, `gripFallOffStart` and `gripFallOffEnd` are consistent with explicit grip/drift tuning parameters, but their units and exact mathematical semantics are not established by the string table alone.
+Typed data-interface names include `ICarPhysicsDefData`, `ICarPreWorstPhysicsDefData`, `ICarHandlingTemplateData`, `ICarChassisDefData`, `ICarLogicDefData`, `ICarBehaviorDefData`, `ICarVisualDefData`, `ICarSoundDefData`, `ICarSkidTrailsDefData`, `ICarBackTrailsDefData` and `ICarCustomAnimationsDefData`, alongside traffic/police/camera/speeder car definitions. Track and replay interfaces are also present. This suggests a modular vehicle schema separating physics/handling from logic, behavior, visuals, sound and effects; the exact serialized schema still needs decoding.
+
+Additional field-name evidence includes `tireWearParams`, `energyRegenerationPerSecondWhenDrifting`, `minEnergyPerPickup`, `optAngularVelocity`, `flatSpinDirection`, `optNitroLevel`, `isReversing`, `rammingPhase`, `maxEnergy`, `victimsUnderspeedCountdown`, `victimsMinSpeed`, `aggression`, `effectRadius`, `keepUpDuration`, `accumulated_time_s`, `isInvulnerableToHumanRacersDueToLag` and `slipstreamIntensity`. Racer role labels distinguish LocalPlayer, LocalAI, RemotePlayer and RemoteAI. Game-mode labels include Classic, TimeAttack, Chase, MoneyRun, Takedown, Collector, Drift, Endurance and Fighter.
+
+The names `driftMu`, `gripFallOffStart` and `gripFallOffEnd` are consistent with explicit grip/drift tuning parameters, while `tireWearParams` indicates a tire-wear configuration surface. These are parameter names only: their units, values, update order and exact mathematical semantics are not established by the string table alone.
 
 These names are search anchors for the native-function pass. They do not establish parameter values or the exact mathematical meaning of each field.
 
