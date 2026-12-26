@@ -10,6 +10,7 @@ on:
       - "scripts/verify_asphalt_legends_splits.py"
       - "scripts/audit_asphalt_legends_opaque_packs.py"
       - "scripts/audit_asphalt_legends_manifests.py"
+      - "scripts/reconstruct_asphalt_legends_engine.py"
       - ".github/workflows/analyze-asphalt-legends.yml"
 
 permissions:
@@ -185,6 +186,14 @@ jobs:
           python scripts/audit_asphalt_legends_opaque_packs.py \
             --splits reports/asphalt-legends-54.1.0a/splits \
             --output reports/asphalt-legends-54.1.0a/opaque-pack-analysis
+
+      - name: Reconstruct engine, rendering, dynamics and audio evidence
+        run: |
+          python scripts/reconstruct_asphalt_legends_engine.py \
+            --library reports/asphalt-legends-54.1.0a/extracted-native/config.arm64_v8a/libAsphalt9.so \
+            --opaque-report reports/asphalt-legends-54.1.0a/opaque-pack-analysis/opaque-asset-pack-audit.json \
+            --opaque-root reports/asphalt-legends-54.1.0a/opaque-pack-analysis \
+            --output reports/asphalt-legends-54.1.0a/engine-reconstruction
 
       - name: Reconstruct managed DEX for code-path evidence
         continue-on-error: true
