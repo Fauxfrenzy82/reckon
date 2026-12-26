@@ -167,6 +167,31 @@ Additional field-name evidence includes `tireWearParams`, `energyRegenerationPer
 
 The names `driftMu`, `gripFallOffStart` and `gripFallOffEnd` are consistent with explicit grip/drift tuning parameters, while `tireWearParams` indicates a tire-wear configuration surface. These are parameter names only: their units, values, update order and exact mathematical semantics are not established by the string table alone.
 
+### Script-facing engine API surface
+
+The 467 method-like entries are distributed across 48 scripting namespaces. The largest recovered groups are:
+
+| Namespace | Method-like entries |
+|---|---:|
+| PostFX | 82 |
+| Race | 27 |
+| Racer | 27 |
+| Garage | 21 |
+| Movie | 19 |
+| ForceGenerator | 14 |
+| CameraWithTarget | 13 |
+| DynamicCollision | 13 |
+| GameplayGUI | 13 |
+| PoliceVehicle | 13 |
+| View | 13 |
+| ParticleSystem | 12 |
+| Tutorial | 11 |
+| Sound | 10 |
+| DynamicBreakable | 9 |
+| Replay | 9 |
+
+This exposes more than the core vehicle model: the scripting layer has substantial post-processing, camera, garage, cinematic/movie, particle, UI, tutorial, police, replay and sound interfaces. It is a broad gameplay integration surface on top of the native engine.
+
 These names are search anchors for the native-function pass. They do not establish parameter values or the exact mathematical meaning of each field.
 
 ### What is not yet reconstructed
