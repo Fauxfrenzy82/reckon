@@ -72,6 +72,51 @@ def parse_vxvs_wave(buf: bytes, offset: int) -> dict[str, Any] | None:
         "voxa_metadata": voxa
     }
 
+def parse_vxvs_index(buf: bytes) -> dict[str, Any] | None:
+    if not buf.startswith(b"Vxvs") or len(buf) < 36:
+        return None
+    version = buf[8:13].decode("ascii", "replace")
+    stride = {"0.1.0": 36, "0.0.4": 32}.get(version)
+    if stride is None:
+        return None
+    header_length = struct.unpack_from("<I", buf, 4)[0]
+    data_offset, declared_size = struct.unpack_from("<II", buf, 16)
+    segm = buf.find(b"Segm")
+    if segm < 0 or segm + 12 > len(buf):
+        return None
+    chunk_size, count = struct.unpack_from("<II", buf, segm + 4)
+    if count > 1000 or segm + 12 + count * stride > len(buf):
+        return None
+    records = []
+    field_count = 9 if stride == 36 else 8
+    for index in range(count):
+        vals = struct.unpack_from("<" + "I" * field_count, buf, segm + 12 + index * stride)
+        gain = struct.unpack("<f", struct.pack("<I", vals[7]))[0]
+        records.append({
+            "segment_id": vals[0], "type_code": vals[1], "sample_rate": vals[2],
+            "data_relative_offset": vals[3], "riff_bytes": vals[4],
+            "sample_count": vals[5], "field6": vals[6], "gain": gain,
+            "field8": vals[8] if field_count == 9 else None,
+            "within_declared_file": data_offset + vals[3] + vals[4] <= declared_size
+        })
+    cfgs = buf.find(b"Cfgs")
+    config_count = None
+    config_names = []
+    if cfgs >= 0 and cfgs + 12 <= len(buf):
+        cfg_size, config_count = struct.unpack_from("<II", buf, cfgs + 4)
+        cfg_data = buf[cfgs + 12:cfgs + 8 + cfg_size]
+        config_names = sorted(set(x.decode("ascii", "replace") for x in
+            re.findall(rb"[A-Za-z][A-Za-z0-9_]{1,30}", cfg_data)))
+    return {
+        "version": version, "header_length": header_length,
+        "data_offset": data_offset, "declared_file_size": declared_size,
+        "segment_record_count": count, "segment_record_stride": stride,
+        "configuration_set_count": config_count, "configuration_names": config_names,
+        "conf_chunk_markers": buf[:data_offset].count(b"Conf"),
+        "cfgx_chunk_markers": buf[:data_offset].count(b"Cfgx"),
+        "segments": records
+    }
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--library", required=True, type=pathlib.Path)
@@ -283,24 +328,33 @@ def main() -> int:
                     re.findall(rb"[\x20-\x7e]{4,}", sample_bytes)]
                 sound_labels = uniq([x for x in sample_strings if
                     re.match(r"^(normal|Turbo|startup|clutch|turbodump|OnLoad|OffLoad|Turbo Hiss|Turbo Whine|Envelope[-0-9]+|.*_Startup|.*_Lp_.*|sfx_gear_.*|sfx_turbo_.*)$", x)], 150)
+                header_index = parse_vxvs_index(sample_bytes) or {}
                 vxvs.append({
                     "sample": sample.name, "sampled_bytes": len(sample_bytes),
                     "original_entry_bytes": vxvs_sample_sizes.get(rel),
                     "header_hex": sample_bytes[:64].hex(),
-                    "version": sample_bytes[8:16].split(b"\0", 1)[0].decode("ascii", "replace"),
+                    "version": header_index.get("version", sample_bytes[8:16].split(b"\0", 1)[0].decode("ascii", "replace")),
                     "has_segment_chunk": b"Segm" in sample_bytes[:8192],
                     "has_config_chunk": b"Cfgs" in sample_bytes[:8192],
                     "config_records_present": b"Conf" in sample_bytes[:8192] and b"Cfgx" in sample_bytes[:8192],
+                    "header_index": header_index,
                     "sound_labels": sound_labels,
                     "complete_wave_chunks": waves,
                     "truncated_wave_chunks_at_sample_boundary": truncated_waves
                 })
     all_vxvs_waves = [wave for sample in vxvs for wave in sample["complete_wave_chunks"]]
+    all_vxvs_segments = [segment for sample in vxvs for segment in sample.get("header_index", {}).get("segments", [])]
     all_vxvs_labels = sorted(set(label for sample in vxvs for label in sample["sound_labels"]))
     vxvs_vehicle_names = sorted(set(match.group(1) for label in all_vxvs_labels
         if (match := re.match(r"(.+?)_(?:Startup|Lp_)", label))))
     vxvs_summary = {
         "sample_files": len(vxvs),
+        "format_version_counts": dict(collections.Counter(x.get("header_index", {}).get("version", "unknown") for x in vxvs)),
+        "segment_record_count": len(all_vxvs_segments),
+        "segment_config_names": sorted(set(name for sample in vxvs for name in sample.get("header_index", {}).get("configuration_names", []))),
+        "segment_sample_rate_counts": dict(collections.Counter(str(x["sample_rate"]) for x in all_vxvs_segments)),
+        "segment_duration_seconds": round(sum(x["sample_count"] / x["sample_rate"] for x in all_vxvs_segments if x["sample_rate"]), 3),
+        "segment_type_code_counts": dict(collections.Counter(str(x["type_code"]) for x in all_vxvs_segments)),
         "vehicle_name_prefixes": vxvs_vehicle_names,
         "distinct_sound_labels": len(all_vxvs_labels),
         "complete_wave_chunks_in_sampled_prefixes": len(all_vxvs_waves),
