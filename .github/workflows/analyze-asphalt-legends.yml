@@ -187,14 +187,6 @@ jobs:
             --splits reports/asphalt-legends-54.1.0a/splits \
             --output reports/asphalt-legends-54.1.0a/opaque-pack-analysis
 
-      - name: Reconstruct engine, rendering, dynamics and audio evidence
-        run: |
-          python scripts/reconstruct_asphalt_legends_engine.py \
-            --library reports/asphalt-legends-54.1.0a/extracted-native/config.arm64_v8a/libAsphalt9.so \
-            --opaque-report reports/asphalt-legends-54.1.0a/opaque-pack-analysis/opaque-asset-pack-audit.json \
-            --opaque-root reports/asphalt-legends-54.1.0a/opaque-pack-analysis \
-            --output reports/asphalt-legends-54.1.0a/engine-reconstruction
-
       - name: Reconstruct managed DEX for code-path evidence
         continue-on-error: true
         env:
@@ -223,6 +215,20 @@ jobs:
             > "$ROOT/gameloft-class-index.txt" 2>/dev/null || true
           echo "JADX exit code: $JADX_STATUS"
           echo "Decompiled Java files: $(find "$OUT/sources" -type f -name '*.java' | wc -l)"
+
+      - name: Reconstruct engine, rendering, dynamics and audio evidence
+        if: always()
+        run: |
+          if [[ -f reports/asphalt-legends-54.1.0a/extracted-native/config.arm64_v8a/libAsphalt9.so ]]; then
+            python scripts/reconstruct_asphalt_legends_engine.py \
+              --library reports/asphalt-legends-54.1.0a/extracted-native/config.arm64_v8a/libAsphalt9.so \
+              --opaque-report reports/asphalt-legends-54.1.0a/opaque-pack-analysis/opaque-asset-pack-audit.json \
+              --opaque-root reports/asphalt-legends-54.1.0a/opaque-pack-analysis \
+              --jadx-root reports/asphalt-legends-54.1.0a/jadx/sources/com/gameloft/asphalt9 \
+              --output reports/asphalt-legends-54.1.0a/engine-reconstruction
+          else
+            echo "Native library unavailable; engine reconstruction skipped."
+          fi
 
       - name: Build final evidence summary
         if: always()
