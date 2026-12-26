@@ -394,7 +394,7 @@ def main() -> int:
         "voxarch_music_archives": voxarch_indexes,
         "voxpack_audio_configurations": voxpack_configs,
         "vxvs_soundbank_summary": vxvs_summary,
-        "interpretation": "Sound samples include vehicle-specific startup, idle, load/off-load, clutch, gear, turbo and supercharger labels. Vxvs is an observed header, not a decoded specification."},
+        "interpretation": "Voxpack1 exposes audio group/schema metadata; Voxarch v1 music entries are indexed; Vxvs soundbanks are partially decoded into embedded RIFF/WAVE segments with ADPCM codecs, while their configuration graph remains incomplete."},
       "limitations": [
         "Strings and embedded paths are static indicators, not runtime call traces.",
         "No calibrated vehicle physics constants or complete vehicle parameter tables are claimed.",
