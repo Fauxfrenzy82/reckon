@@ -78,7 +78,7 @@ public class ExportGameFunctions extends GhidraScript {
         List<Function> functions = new ArrayList<>();
         FunctionIterator functionIterator = functionManager.getFunctions(true);
         while (functionIterator.hasNext()) {
-            monitor.checkCanceled();
+            monitor.checkCancelled();
             functions.add(functionIterator.next());
         }
 
@@ -130,7 +130,7 @@ public class ExportGameFunctions extends GhidraScript {
         try (PrintWriter writer = new PrintWriter(new FileWriter(pseudocode))) {
             int count = Math.min(MAX_DECOMPILE, orderedCandidates.size());
             for (int index = 0; index < count; index++) {
-                monitor.checkCanceled();
+                monitor.checkCancelled();
                 Function function = orderedCandidates.get(index).getKey();
                 writer.println("/* -------------------------------------------------- */");
                 writer.println(
