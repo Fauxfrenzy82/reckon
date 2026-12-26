@@ -289,7 +289,33 @@
           "Drift",
           "Endurance",
           "Fighter"
-        ]
+        ],
+        "gameplay_architecture_modules": {
+          "A9-gameplay-logic": [
+            "PhysicsContext.cpp",
+            "Cars/CarLogicComponent.cpp",
+            "AI/AiDirectorBase.cpp",
+            "AI/AiDirectorTimeBased.cpp",
+            "Multiplayer/Client/LocalCarPhysicsComponentProxy.cpp",
+            "Multiplayer/Client/RemoteCarPhysicsComponentProxy.cpp",
+            "Assets/AddPacks.cpp"
+          ],
+          "A9-business-logic": [
+            "ServerDBDataFactory.cpp",
+            "UserStateSerialization.cpp",
+            "MultiplayerSeriesHelpers.cpp",
+            "VaultHelpers.cpp",
+            "OnboardingSystemHelpers.cpp",
+            "SocialCache.cpp",
+            "OsirisEvent.cpp"
+          ],
+          "A9-gameplay-server": [
+            "Protocol/IssueRequestHelpers.cpp"
+          ],
+          "A9-gameplay-common": [
+            "Multiplayer/Transport/A9.protocol.ServerController.h"
+          ]
+        }
       }
     },
     {
