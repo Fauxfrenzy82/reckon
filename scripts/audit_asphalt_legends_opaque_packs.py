@@ -89,6 +89,13 @@ def zip_method(value: int) -> str:
     }.get(value, f"method_{value}")
 
 
+def write_json(path: pathlib.Path, value: Any) -> None:
+    path.write_text(
+        json.dumps(value, indent=2, ensure_ascii=False) + "\n",
+        encoding="utf-8",
+    )
+
+
 def sha256_zip_member(archive: zipfile.ZipFile, info: zipfile.ZipInfo) -> str:
     digest = hashlib.sha256()
     with archive.open(info) as stream:
