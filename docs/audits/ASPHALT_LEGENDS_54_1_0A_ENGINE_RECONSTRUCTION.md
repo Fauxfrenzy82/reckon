@@ -274,7 +274,7 @@ These names show that the Android binary contains a broad service integration la
 | Engine identity | JetEngine and module build paths identified | Recover module boundaries and native call graph |
 | Rendering | Backend indicators and shader resources identified | Function-level pipeline and device selection |
 | Vehicle dynamics | Racer, Race, collision and force APIs identified | Equations, parameters and vehicle records |
-| Audio | Sound-bank labels and headers identified | Decode Vxvs/Voxarch payload structures |
+| Audio | Voxarch index, VXN/Musepack structure, Voxpack schema and Vxvs ADPCM segments partially decoded | Complete Voxpack object graph and Vxvs configuration/trigger curves |
 | Content delivery | 14 splits and install-time asset packs inventoried | Decode extensionless pack formats |
 | Networking | Service/request names and transport indicators identified | Message schemas and authority model |
 | Native pseudocode | Ghidra pipeline exists | Previous run's exporter had API compile errors; corrected exporter is being rerun |
