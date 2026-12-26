@@ -26,7 +26,7 @@ MAGICS = [
     ("DDS", b"DDS "),
     ("PNG", b"\x89PNG\r\n\x1a\n"),
     ("JPEG", b"\xff\xd8\xff"),
-    ("WEBP", b"RIFF"),
+    ("RIFF", b"RIFF"),
     ("FLAC", b"fLaC"),
     ("SQLITE", b"SQLite format 3\x00"),
     ("ELF", b"\x7fELF"),
@@ -185,7 +185,11 @@ def main() -> int:
                         "interpretation": (
                             "Recognized header signature(s) present."
                             if signatures_at_offsets(first_megabyte[:4096])
-                            else "No recognized standard container or media signature in the first 4 KiB; proprietary pack or headerless payload remains possible."
+                            else (
+                                "No recognized standard container or media signature "
+                                "in the first 4 KiB; proprietary pack or headerless "
+                                "payload remains possible."
+                            )
                         ),
                     })
 
@@ -198,7 +202,9 @@ def main() -> int:
         )[:15]
 
     sample_report = []
-    for size, apk, info, candidate in sorted(all_samples, reverse=True)[:120]:
+    for _size, apk, info, candidate in sorted(
+        all_samples, key=lambda item: item[0], reverse=True
+    )[:120]:
         with zipfile.ZipFile(apk) as archive:
             with archive.open(info) as stream:
                 sample = stream.read(65536)
@@ -218,8 +224,14 @@ def main() -> int:
         "top_120_asset_samples": sample_report,
         "pack_files": pack_details,
         "limitations": [
-            "Magic-byte and entropy checks are fingerprints, not proof of encryption or proprietary format.",
-            "Only samples were read for most files; complete decoding requires a matching format specification or parser.",
+            (
+                "Magic-byte and entropy checks are fingerprints, not proof of "
+                "encryption or proprietary format."
+            ),
+            (
+                "Only samples were read for most files; complete decoding requires "
+                "a matching format specification or parser."
+            ),
             "No runtime behavior was observed."
         ],
     }
