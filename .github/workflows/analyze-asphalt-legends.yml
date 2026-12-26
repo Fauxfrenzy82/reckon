@@ -72,16 +72,16 @@ jobs:
             | tee reports/asphalt-legends-54.1.0a/acquired-sha256.txt
           echo "Downloaded bytes: $(stat -c %s artifacts/asphalt-legends-54.1.0a/Asphalt-54.1.0a.apks)"
 
+      - name: Set up Android package analysis tools
+        uses: android-actions/setup-android@v3
+        with:
+          packages: 'cmdline-tools;latest build-tools;36.0.0'
+
       - name: Inventory all APK splits and verify the exact base APK
         run: |
           python scripts/build_asphalt_legends_audit.py \
             --bundle artifacts/asphalt-legends-54.1.0a/Asphalt-54.1.0a.apks \
             --reports reports/asphalt-legends-54.1.0a
-
-      - name: Set up Android package analysis tools
-        uses: android-actions/setup-android@v3
-        with:
-          packages: 'cmdline-tools;latest build-tools;36.0.0'
 
       - name: Verify base and split APK signatures and package identity
         shell: bash
