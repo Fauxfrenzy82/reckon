@@ -155,6 +155,13 @@ jobs:
               | head -n 500 > "$DIR/$NAME.indicators.txt" || true
           done < <(find reports/asphalt-legends-54.1.0a/extracted-native -type f -name '*.so' | sort)
 
+      - name: Parse Gameloft game data, PIG geometry, Clara scenes and PVR textures
+        continue-on-error: true
+        run: |
+          python scripts/audit_asphalt_legends_assets.py \
+            --splits reports/asphalt-legends-54.1.0a/splits \
+            --output reports/asphalt-legends-54.1.0a/asset-parsing
+
       - name: Reconstruct managed DEX for code-path evidence
         continue-on-error: true
         shell: bash
@@ -196,6 +203,9 @@ jobs:
               additions.append("Asset extension counts: "+json.dumps(data.get("asset_extension_counts",{}),sort_keys=True)+"\\n")
           if (root/"apk-summary.txt").exists():
               additions.append("\\n## Android package summary\\n\\n"+(root/"apk-summary.txt").read_text()[:12000]+"\\n")
+          if (root/"asset-parsing/asset-format-audit.json").exists():
+              parsed=json.loads((root/"asset-parsing/asset-format-audit.json").read_text())
+              additions.append("\\n## Parsed game asset evidence\\n\\n"+json.dumps(parsed,indent=2)+"\\n")
           if (root/"signatures/certificate-fingerprints.txt").exists():
               additions.append("\\n## Signing fingerprints\\n\\n"+(root/"signatures/certificate-fingerprints.txt").read_text()+"\\n")
           with base.open("a") as f: f.write("\n".join(additions))
