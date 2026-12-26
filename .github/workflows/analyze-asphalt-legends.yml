@@ -12,7 +12,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: asphalt-legends-54-1-static-audit
+  group: asphalt-legends-54-1-${{ github.sha }}
   cancel-in-progress: false
 
 jobs:
