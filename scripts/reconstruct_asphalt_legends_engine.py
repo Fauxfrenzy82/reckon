@@ -80,9 +80,16 @@ def main() -> int:
         "DoPrewarmMetashaders", "PrewarmScheduledItems"), 300)
     network = find(("websocketpp", "asio::ssl", "GameAPIComplete", "PartyStartRaceRequest",
         "MultiplayerSeriesStartMatchmakingRequest", "https://sink.gameloft"), 200)
-    requests = uniq([v for v in values if v.endswith("Request") and any(
-        t.lower() in v.lower() for t in ("Race", "Matchmaking", "Tournament",
-                                         "Party", "Career", "Gauntlet"))], 600)
+    request_names = []
+    for value in values:
+        if "Request" not in value:
+            continue
+        for item in value.split(","):
+            item = item.strip()
+            if item.endswith("Request") and any(t.lower() in item.lower()
+                for t in ("Race", "Matchmaking", "Tournament", "Party", "Career", "Gauntlet")):
+                request_names.append(item)
+    requests = uniq(request_names, 600)
 
     opaque = {}
     if args.opaque_report and args.opaque_report.is_file():
