@@ -9,6 +9,7 @@ on:
       - "scripts/audit_asphalt_legends_assets.py"
       - "scripts/verify_asphalt_legends_splits.py"
       - "scripts/audit_asphalt_legends_opaque_packs.py"
+      - "scripts/audit_asphalt_legends_manifests.py"
       - ".github/workflows/analyze-asphalt-legends.yml"
 
 permissions:
@@ -110,6 +111,14 @@ jobs:
             > "$ROOT/aapt-badging.txt" 2> "$ROOT/aapt-badging-errors.txt" || true
           cat "$ROOT/apk-summary.txt"
           cat "$ROOT/signatures/certificate-fingerprints.txt"
+
+      - name: Audit each split manifest and Play Asset Delivery metadata
+        continue-on-error: true
+        run: |
+          python scripts/audit_asphalt_legends_manifests.py \
+            --splits reports/asphalt-legends-54.1.0a/splits \
+            --output reports/asphalt-legends-54.1.0a/split-manifests \
+            --aapt "$ANDROID_HOME/build-tools/36.0.0/aapt"
 
       - name: Extract native libraries and inventory every packaged asset
         shell: bash
@@ -229,6 +238,9 @@ jobs:
           if (root/"asset-parsing/asset-format-audit.json").exists():
               parsed=json.loads((root/"asset-parsing/asset-format-audit.json").read_text())
               additions.append("\n## Parsed game asset evidence\n\n"+json.dumps(parsed,indent=2)+"\n")
+          if (root/"split-manifests/split-manifest-audit.json").exists():
+              manifests=json.loads((root/"split-manifests/split-manifest-audit.json").read_text())
+              additions.append("\n## Split manifest and delivery metadata\n\n"+json.dumps(manifests,indent=2)+"\n")
           if (root/"opaque-pack-analysis/opaque-asset-pack-audit.md").exists():
               additions.append("\n## Opaque asset pack evidence\n\n"+(root/"opaque-pack-analysis/opaque-asset-pack-audit.md").read_text()+"\n")
           if (root/"jadx-exit-code.txt").exists():
