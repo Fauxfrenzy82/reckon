@@ -52,10 +52,11 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p artifacts/asphalt-legends-54.1.0a reports/asphalt-legends-54.1.0a
-          DOWNLOAD_URL="https://dlapk1106.apk.house/storage/23/653/696/653696/split/665605/Asphalt.zip?s=FrfFwoI59YX4uy2w6_RQ6A&e=1798353534&lang=en&apk_id=495980&file_id=3568478&split_id=665605&premium_speed=0"
+          DOWNLOAD_URL="https://apk.house/go/?file_id=3568478&split_id=665605&b=aHR0cHM6Ly9kbGFwazExMDYuYXBrLmhvdXNlL3N0b3JhZ2UvMjMvNjUzLzY5Ni82NTM2OTYvc3BsaXQvNjY1NjA1L0FzcGhhbHQuemlwP3M9RnJmRndvSTU5WVg0dXkydzZfUlE2QSZlPTE3OTgzNTM1MzQmbGFuZz1lbiZhcGtfaWQ9NDk1OTgwJmZpbGVfaWQ9MzU2ODQ3OCZzcGxpdF9pZD02NjU2MDUmcHJlbWl1bV9zcGVlZD0w"
           curl --fail --location --retry 5 --retry-all-errors --retry-delay 5 \
             --connect-timeout 30 --max-time 14400 \
             -H "User-Agent: Mozilla/5.0" \
+            -H "Referer: https://apk.house/" \
             "$DOWNLOAD_URL" \
             -o artifacts/asphalt-legends-54.1.0a/Asphalt-54.1.0a.apks
           test "$(stat -c %s artifacts/asphalt-legends-54.1.0a/Asphalt-54.1.0a.apks)" -gt 3500000000
