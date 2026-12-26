@@ -162,7 +162,7 @@ def main() -> int:
                                     break
                                 name_rel = struct.unpack_from("<I", raw, name_pos)[0]
                                 name_start = names_data_offset + name_rel
-                                name_end = raw.find(b"\\0", name_start)
+                                name_end = raw.find(b"\0", name_start)
                                 if name_start < 0 or name_end < 0:
                                     valid = False
                                     break
