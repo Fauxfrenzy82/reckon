@@ -121,6 +121,7 @@ def main() -> int:
     pack_summary = {}
     sound_samples = []
     voxarch_indexes = []
+    voxpack_configs = []
     for pack in opaque.get("pack_files", []):
         inner = pack.get("inner_archive", {})
         pack_summary = {
@@ -189,6 +190,25 @@ def main() -> int:
                                     "entries": records,
                                     "sample_file": sample_rel
                                 })
+                                voxdata_record = next((x for x in records if x["name"] == "music.voxdata"), None)
+                                if voxdata_record and voxdata_record["offset"] + voxdata_record["bytes"] <= len(raw):
+                                    voxdata = raw[voxdata_record["offset"]:voxdata_record["offset"] + voxdata_record["bytes"]]
+                                    vox_strings = [x.decode("utf-8", "replace") for x in re.findall(rb"[\\x20-\\x7e]{4,}", voxdata)]
+                                    known_fields = set(("folder label string children array link sound waves enum group bank priority loop playlisttype random playlist playlistrandom penalty probability ishidden pack archive mindevicelevel sound_tags cooldown maxcooldown cooldowntype time plays 3dmode relative 3dscope global actor refdist maxdist rolloff volume mingainmod maxgainmod pitch minpitchmod maxpitchmod killonresume fadeonplay fadeonstop randomoffset delay defaultmusicstate wave forcemono deflate seekable behaviour donothing stealoldest steallowestpriority steallowestpriorityoldest stealquietest setpriority threshold maxplaybacks maxplaybacks2 maxplaybacks3 maxplaybacks4 maxplaybacks5 config nameofgame console descriptorversion apiversion creationstamp savestamp bakestamp exportedpackuid 3dmodel inverse linear exponential speedofsound dopplerfactor enableenhanced3d enhanced3d enhanced3dstereopanningpower enhanced3dstereomaxdelayfront enhanced3dstereomaxdelayback enhanced3dnotchdepth enhanced3dnotchdepthside enhanced3dnotchdepthback enhanced3dnotchdepthdistance enhanced3dnotchwidth enhanced3dnotchwidthside enhanced3dnotchwidthback enhanced3dnotchwidthdistance enhanced3ddistancewidthminimum enhanced3ddistancewidthmaximum enhanced3ddistancewidthcurve enhanced3ddistancewidthside enhanced3ddistancewidthback enhanced3ddistancefrequency").split())
+                                    group_names = set(("CAR_NPC CAR_MAIN ENGINE_NPC ENGINE_MAIN MUSIC CINEMATIC EPIC Epic_3D_movable AMBIENCE Ambience_loop Ambience_one_shot Passby Passby_loop IMPACT TIRE DRIFT TRANSITION SURFACES SKIDS BRAKE Impact_3d_main Impact_crash Impact_3d_sub Impact_2d Impact_landing Impact_grinding UI_INGAME UI_PICKUP UI_NITRO UI_MENU UI_NITRO_NPC UI_NITRO_MC Impact_3D UI_MULTIPLAYER_TRANS Police_siren POLICE_SIREN POLICE_HELICOPTER Impact_wreck Impact_takedown EPIC_JUMP_MC EPIC_360_MC EPIC_360_NPC UI_HUD CAR_ENGINE_VXVS CAR_CHASSIS").split())
+                                    buses = set(("masterbus aux1 aux2 aux3 aux4 aux5 sfx_slider engine_slider music_slider").split())
+                                    voxpack_configs.append({
+                                        "file": "music.voxdata", "format": "Voxpack version 1",
+                                        "bytes": len(voxdata), "sha256": hashlib.sha256(voxdata).hexdigest(),
+                                        "header_hex": voxdata[:32].hex(),
+                                        "string_count": len(vox_strings),
+                                        "schema_fields": uniq([x for x in vox_strings if x.lower() in known_fields], 300),
+                                        "audio_group_and_tag_names": uniq([x for x in vox_strings if x in group_names], 200),
+                                        "bus_and_volume_control_names": uniq([x for x in vox_strings if x in buses], 100),
+                                        "game_markers": uniq([x for x in vox_strings if x in ("Asphalt_9", "iPhone", "1.2.1")], 30),
+                                        "creator_stamps": uniq([x for x in vox_strings if x.startswith("VoxCreatorStamp:")], 20),
+                                        "other_strings": uniq([x for x in vox_strings if x not in known_fields and x not in group_names and x not in buses], 300)
+                                    })
 
     vxvs = []
     if args.opaque_root and args.opaque_root.is_dir():
