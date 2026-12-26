@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Evidence-led static reconstruction of Asphalt Legends' native engine surface."""
 from __future__ import annotations
-import argparse, collections, hashlib, json, pathlib, re, subprocess
+import argparse, collections, hashlib, json, pathlib, re, struct, subprocess
 from typing import Any
 
 API_RE = re.compile(r"^::scripting::([A-Za-z0-9_]+)(?:::(.*))?$")
@@ -120,6 +120,7 @@ def main() -> int:
         opaque = json.loads(args.opaque_report.read_text(encoding="utf-8"))
     pack_summary = {}
     sound_samples = []
+    voxarch_indexes = []
     for pack in opaque.get("pack_files", []):
         inner = pack.get("inner_archive", {})
         pack_summary = {
@@ -139,6 +140,55 @@ def main() -> int:
                                                          "supercharger", "_lp_")):
                 sound_samples.append({"entry": entry.get("path"), "bytes": entry.get("bytes"),
                     "sha256": entry.get("sha256"), "strings": ss[:45]})
+
+            sample_rel = entry.get("sample_file")
+            if sample_rel and args.opaque_root:
+                sample_path = args.opaque_root / sample_rel
+                if sample_path.is_file():
+                    raw = sample_path.read_bytes()
+                    if raw.startswith(b"Voxarch") and len(raw) >= 64:
+                        version = raw[7:8].decode("ascii", "replace")
+                        header = struct.unpack_from("<14I", raw, 8)
+                        file_count, table_offset = header[2], header[4]
+                        names_table_offset, names_data_offset = header[7], header[8]
+                        records = []
+                        if version == "1" and file_count <= 10000:
+                            valid = True
+                            for index in range(file_count):
+                                name_pos = names_table_offset + index * 4
+                                record_pos = table_offset + index * 16
+                                if name_pos + 4 > len(raw) or record_pos + 16 > len(raw):
+                                    valid = False
+                                    break
+                                name_rel = struct.unpack_from("<I", raw, name_pos)[0]
+                                name_start = names_data_offset + name_rel
+                                name_end = raw.find(b"\\0", name_start)
+                                if name_start < 0 or name_end < 0:
+                                    valid = False
+                                    break
+                                name = raw[name_start:name_end].decode("utf-8", "replace")
+                                size, offset = struct.unpack_from("<II", raw, record_pos + 8)
+                                if not name or offset + size > entry.get("bytes", 0):
+                                    valid = False
+                                    break
+                                records.append({"name": name, "bytes": size, "offset": offset})
+                            if valid and len(records) == file_count:
+                                ext_counts = collections.Counter(pathlib.PurePosixPath(x["name"]).suffix.lower() or "[none]" for x in records)
+                                ext_bytes = collections.Counter()
+                                for row in records:
+                                    ext_bytes[pathlib.PurePosixPath(row["name"]).suffix.lower() or "[none]"] += row["bytes"]
+                                voxarch_indexes.append({
+                                    "container_entry": entry.get("path"),
+                                    "container_bytes": entry.get("bytes"),
+                                    "container_sha256": entry.get("sha256"),
+                                    "format": "Gameloft Voxarch version 1",
+                                    "entry_count": len(records),
+                                    "payload_bytes": sum(x["bytes"] for x in records),
+                                    "extension_counts": dict(ext_counts),
+                                    "extension_bytes": dict(ext_bytes),
+                                    "entries": records,
+                                    "sample_file": sample_rel
+                                })
 
     vxvs = []
     if args.opaque_root and args.opaque_root.is_dir():
@@ -225,6 +275,7 @@ def main() -> int:
       "android_host_and_prewarming": java_evidence,
       "asset_and_audio_evidence": {"opaque_asset_summary": pack_summary,
         "vehicle_audio_sample_entries": sound_samples[:100], "vxvs_header_samples": vxvs,
+        "voxarch_music_archives": voxarch_indexes,
         "interpretation": "Sound samples include vehicle-specific startup, idle, load/off-load, clutch, gear, turbo and supercharger labels. Vxvs is an observed header, not a decoded specification."},
       "limitations": [
         "Strings and embedded paths are static indicators, not runtime call traces.",
@@ -277,8 +328,10 @@ def main() -> int:
       "- Asset files inventoried: " + str(opaque.get("asset_file_count", "not supplied")),
       "- Expanded asset bytes: " + str(opaque.get("asset_expanded_bytes", "not supplied")),
       "- Vehicle-specific sound-bank samples: " + str(len(sound_samples)),
-      "- Samples with observed Vxvs header: " + str(len(vxvs)), "",
-      "Sample labels include startup, idle, clutch, gear effects, load/off-load, turbo and supercharger states. The Vxvs payload structure has not yet been decoded.", "",
+      "- Samples with observed Vxvs header: " + str(len(vxvs)),
+      "- Parsed Voxarch v1 archives: " + str(len(voxarch_indexes)),
+      "- Voxarch entry inventory: " + (json.dumps({"count":voxarch_indexes[0]["entry_count"],"extensions":voxarch_indexes[0]["extension_counts"],"payload_bytes":voxarch_indexes[0]["payload_bytes"]}) if voxarch_indexes else "not parsed"), "",
+      "The Voxarch v1 table is parsed from the preserved 1 MiB sample: it yields each embedded filename, byte size and offset without needing to extract or decode the audio payloads. VXN is a segmented Gameloft music format; the vgmstream parser identifies the Asphalt 9 codec as Musepack (codec 0x0800) and exposes per-segment offsets, sizes and sample counts. The Vxvs vehicle-sound payload structure remains undecoded.", "",
       "## Remaining work", "",
       "1. Complete Ghidra function recovery and xref-led pseudocode export for libAsphalt9.so.",
       "2. Decode opaque gin, mde, mdc, sk, prb, tex and so.pack payloads.",
