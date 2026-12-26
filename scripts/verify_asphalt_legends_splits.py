@@ -54,7 +54,11 @@ def main() -> int:
         raise SystemExit("Base APK SHA-256 does not match the pinned 54.1.0a base.")
 
     summary_path = root / "apk-summary.txt"
-    summary = summary_path.read_text(encoding="utf-8", errors="replace") if summary_path.exists() else ""
+    summary = (
+        summary_path.read_text(encoding="utf-8", errors="replace")
+        if summary_path.exists()
+        else ""
+    )
     if EXPECTED_PACKAGE not in summary or "54.1.0a" not in summary:
         raise SystemExit("Previously generated Android package summary does not match target.")
 
