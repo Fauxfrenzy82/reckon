@@ -40,7 +40,7 @@ The managed Android wrapper adds further architectural detail:
 This gives a concrete Android-to-native frame-loop boundary. It is a vsync/Choreographer-driven entry point, but static evidence does not reveal whether simulation is fixed-step, variable-step or decoupled from rendering.
 
 - Its explicit application phases are Menu, MenuReload, Loading, Gameplay and GameplayEndRace.
-- `PrewarmService` is accompanied by seven sibling service classes. `MultiprocessPrewarmerManager` binds the eight services and coordinates them through Android Messenger IPC.
+- `PrewarmService` is accompanied by seven sibling service classes. The manifest assigns them eight distinct Android process names (`:prewarmProccess`, `:prewarmProcess1` through `:prewarmProcess7`); `MultiprocessPrewarmerManager` coordinates them through Android Messenger/ServiceConnection IPC.
 - The services expose native operations for metashader prewarming, entry-point GPU setup, scheduled/no-entry-point prewarming and flushing cache blobs to disk.
 - The prewarm service returns a cache filename ending in `device_vulkan.cache`. Non-retail builds also set a Tracy profiling port marker (8087).
 - Service connections report bind/death/disconnect events back to native code.
