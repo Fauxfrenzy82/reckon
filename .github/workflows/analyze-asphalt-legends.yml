@@ -6,6 +6,7 @@ on:
     branches: [main]
     paths:
       - "scripts/build_asphalt_legends_audit.py"
+      - "scripts/audit_asphalt_legends_assets.py"
       - ".github/workflows/analyze-asphalt-legends.yml"
 
 permissions:
@@ -143,7 +144,7 @@ jobs:
           report={"asset_file_count":len(asset_paths),"asset_extension_counts":dict(sorted(asset_ext.items())),
                   "asset_paths":asset_paths,"dex_files":dex_summary,"native_libraries":all_native,
                   "native_count":len(all_native),"apk_code_executed":False}
-          (root/"asset-inventory.json").write_text(json.dumps(report,indent=2)+"\\n")
+          (root/"asset-inventory.json").write_text(json.dumps(report,indent=2)+"\n")
           PY
           mkdir -p reports/asphalt-legends-54.1.0a/native-analysis
           while IFS= read -r LIB; do
@@ -192,22 +193,22 @@ jobs:
           root=pathlib.Path("reports/asphalt-legends-54.1.0a")
           base=root/"ASPHALT-LEGENDS-STATIC-AUDIT.md"
           if not base.exists():
-              base.write_text("# Asphalt Legends 54.1.0a audit\\n\\nAcquisition or inventory failed before a complete evidence set was produced.\\n")
-          additions=["\\n## Native binary inspection results\\n"]
+              base.write_text("# Asphalt Legends 54.1.0a audit\n\nAcquisition or inventory failed before a complete evidence set was produced.\n")
+          additions=["\n## Native binary inspection results\n"]
           files=sorted((root/"native-analysis").glob("*.elf.txt")) if (root/"native-analysis").exists() else []
-          additions.append("ELF reports generated: "+str(len(files))+"\\n")
+          additions.append("ELF reports generated: "+str(len(files))+"\n")
           if (root/"asset-inventory.json").exists():
               data=json.loads((root/"asset-inventory.json").read_text())
-              additions.append("Packaged asset files: "+str(data.get("asset_file_count",0))+"\\n")
-              additions.append("Native libraries extracted: "+str(data.get("native_count",0))+"\\n")
-              additions.append("Asset extension counts: "+json.dumps(data.get("asset_extension_counts",{}),sort_keys=True)+"\\n")
+              additions.append("Packaged asset files: "+str(data.get("asset_file_count",0))+"\n")
+              additions.append("Native libraries extracted: "+str(data.get("native_count",0))+"\n")
+              additions.append("Asset extension counts: "+json.dumps(data.get("asset_extension_counts",{}),sort_keys=True)+"\n")
           if (root/"apk-summary.txt").exists():
-              additions.append("\\n## Android package summary\\n\\n"+(root/"apk-summary.txt").read_text()[:12000]+"\\n")
+              additions.append("\n## Android package summary\n\n"+(root/"apk-summary.txt").read_text()[:12000]+"\n")
           if (root/"asset-parsing/asset-format-audit.json").exists():
               parsed=json.loads((root/"asset-parsing/asset-format-audit.json").read_text())
-              additions.append("\\n## Parsed game asset evidence\\n\\n"+json.dumps(parsed,indent=2)+"\\n")
+              additions.append("\n## Parsed game asset evidence\n\n"+json.dumps(parsed,indent=2)+"\n")
           if (root/"signatures/certificate-fingerprints.txt").exists():
-              additions.append("\\n## Signing fingerprints\\n\\n"+(root/"signatures/certificate-fingerprints.txt").read_text()+"\\n")
+              additions.append("\n## Signing fingerprints\n\n"+(root/"signatures/certificate-fingerprints.txt").read_text()+"\n")
           with base.open("a") as f: f.write("\n".join(additions))
           print(base.read_text(encoding="utf-8"))
           if (root/"bundle-and-splits.json").exists():
