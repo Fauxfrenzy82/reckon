@@ -286,6 +286,10 @@ def main() -> int:
       ]
     }
     (out / "engine-reconstruction.json").write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
+    if voxarch_indexes:
+        (out / "voxarch-music-index.json").write_text(
+            json.dumps({"format_reference":"https://github.com/anderlli0053/quickbms_scripts/blob/4b1dc12d721a98fcb284de98d91d651795c6daad/2/voxarch.bms",
+                        "archives":voxarch_indexes}, indent=2) + "\n", encoding="utf-8")
     md = [
       "# Asphalt Legends 54.1.0a — engine and dynamics reconstruction", "",
       "## Evidence boundary", "",
