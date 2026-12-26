@@ -8,6 +8,10 @@ on:
     paths:
       - "scripts/ghidra/**"
 
+concurrency:
+  group: asphalt-legends-ghidra
+  cancel-in-progress: true
+
 permissions:
   actions: read
   contents: read
