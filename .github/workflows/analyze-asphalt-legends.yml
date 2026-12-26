@@ -1,0 +1,222 @@
+name: Acquire and audit Asphalt Legends 54.1.0a
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "scripts/build_asphalt_legends_audit.py"
+      - ".github/workflows/analyze-asphalt-legends.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: asphalt-legends-54-1-static-audit
+  cancel-in-progress: false
+
+jobs:
+  acquire-and-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install analysis tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y binutils file unzip p7zip-full ffmpeg
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[dev,textures]"
+
+      - name: Acquire the exact 54.1.0a APKS bundle
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts/asphalt-legends-54.1.0a reports/asphalt-legends-54.1.0a
+          python - <<'PY'
+          from html.parser import HTMLParser
+          from urllib.parse import urljoin
+          import urllib.request
+          page = "https://apk.house/download?split=665605%2F3568478%2Fasphalt-9-legends-2018s-new-arcade-racing-game"
+          request = urllib.request.Request(page, headers={"User-Agent":"Mozilla/5.0"})
+          html = urllib.request.urlopen(request, timeout=45).read().decode("utf-8", "replace")
+          class Links(HTMLParser):
+              def __init__(self):
+                  super().__init__(); self.links=[]; self.active=None
+              def handle_starttag(self, tag, attrs):
+                  if tag == "a":
+                      self.active = dict(attrs).get("href")
+              def handle_data(self, data):
+                  if self.active and "start download" in data.lower():
+                      self.links.append(self.active)
+              def handle_endtag(self, tag):
+                  if tag == "a": self.active=None
+          parser=Links(); parser.feed(html)
+          candidates=[urljoin(page, x) for x in parser.links if x]
+          if not candidates:
+              raise SystemExit("APK.HOUSE did not expose its Start download link; acquisition stopped.")
+          print(candidates[0])
+          open("/tmp/asphalt-download-url","w").write(candidates[0])
+          PY
+          DOWNLOAD_URL="$(cat /tmp/asphalt-download-url)"
+          curl --fail --location --retry 5 --retry-all-errors --retry-delay 5 \
+            --connect-timeout 30 --max-time 14400 \
+            -H "User-Agent: Mozilla/5.0" \
+            "$DOWNLOAD_URL" \
+            -o artifacts/asphalt-legends-54.1.0a/Asphalt-54.1.0a.apks
+          test "$(stat -c %s artifacts/asphalt-legends-54.1.0a/Asphalt-54.1.0a.apks)" -gt 3500000000
+          md5sum artifacts/asphalt-legends-54.1.0a/Asphalt-54.1.0a.apks \
+            | tee reports/asphalt-legends-54.1.0a/acquired-md5.txt
+          sha256sum artifacts/asphalt-legends-54.1.0a/Asphalt-54.1.0a.apks \
+            | tee reports/asphalt-legends-54.1.0a/acquired-sha256.txt
+          echo "Downloaded bytes: $(stat -c %s artifacts/asphalt-legends-54.1.0a/Asphalt-54.1.0a.apks)"
+
+      - name: Inventory all APK splits and verify the exact base APK
+        run: |
+          python scripts/build_asphalt_legends_audit.py \
+            --bundle artifacts/asphalt-legends-54.1.0a/Asphalt-54.1.0a.apks \
+            --reports reports/asphalt-legends-54.1.0a
+
+      - name: Set up Android package analysis tools
+        uses: android-actions/setup-android@v3
+        with:
+          packages: 'cmdline-tools;latest build-tools;36.0.0'
+
+      - name: Verify base and split APK signatures and package identity
+        shell: bash
+        run: |
+          set -euo pipefail
+          ROOT="reports/asphalt-legends-54.1.0a"
+          APK_ROOT="$ROOT/splits"
+          APKSIGNER="$ANDROID_HOME/build-tools/36.0.0/apksigner"
+          ANALYZER="$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer"
+          mkdir -p "$ROOT/signatures"
+          for APK in "$APK_ROOT"/*.apk; do
+            NAME="$(basename "$APK")"
+            "$APKSIGNER" verify --verbose --print-certs "$APK" \
+              > "$ROOT/signatures/$NAME.txt" 2>&1
+            grep -E "certificate SHA-256 digest|certificate SHA-1 digest" \
+              "$ROOT/signatures/$NAME.txt" >> "$ROOT/signatures/certificate-fingerprints.txt"
+          done
+          BASE="$(find "$APK_ROOT" -maxdepth 1 -type f -name 'Asphalt-54.1.0a.apk' -print -quit)"
+          test -n "$BASE"
+          "$ANALYZER" apk summary "$BASE" > "$ROOT/apk-summary.txt"
+          "$ANALYZER" manifest print "$BASE" > "$ROOT/AndroidManifest.xml"
+          "$ANALYZER" manifest permissions "$BASE" > "$ROOT/permissions.txt"
+          "$ANALYZER" manifest min-sdk "$BASE" > "$ROOT/min-sdk.txt"
+          "$ANALYZER" manifest target-sdk "$BASE" > "$ROOT/target-sdk.txt"
+          "$ANALYZER" dex list "$BASE" > "$ROOT/dex-list.txt"
+          "$ANALYZER" dex packages --defined-only "$BASE" > "$ROOT/dex-defined-classes.txt"
+          "$ANALYZER" dex packages "$BASE" > "$ROOT/dex-all-class-references.txt"
+          grep -Fq "com.gameloft.android.ANMP.GloftA9HM" "$ROOT/apk-summary.txt"
+          grep -Eiq "version.*54\\.1\\.0a|54\\.1\\.0a" "$ROOT/apk-summary.txt"
+          cat "$ROOT/apk-summary.txt"
+          cat "$ROOT/signatures/certificate-fingerprints.txt"
+
+      - name: Extract native libraries and inventory every packaged asset
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import collections, hashlib, json, pathlib, re, shutil, subprocess, zipfile
+          root=pathlib.Path("reports/asphalt-legends-54.1.0a")
+          splits=root/"splits"
+          extracted=root/"extracted-native"
+          extracted.mkdir(exist_ok=True)
+          all_native=[]; asset_ext=collections.Counter(); asset_paths=[]
+          all_files=[]; dex_summary=[]
+          for apk in sorted(splits.glob("*.apk")):
+              with zipfile.ZipFile(apk) as z:
+                  for info in z.infolist():
+                      if info.is_dir(): continue
+                      name=info.filename
+                      if name.startswith("assets/"):
+                          p=pathlib.PurePosixPath(name)
+                          asset_ext[p.suffix.lower() or "[none]"] += 1
+                          asset_paths.append({"split":apk.name,"path":name,"bytes":info.file_size})
+                      if name.endswith(".dex"):
+                          dex_summary.append({"split":apk.name,"path":name,"bytes":info.file_size})
+                      if name.startswith("lib/") and name.endswith(".so"):
+                          p=pathlib.PurePosixPath(name)
+                          if p.is_absolute() or ".." in p.parts or "\\\\" in name:
+                              raise SystemExit("Unsafe native member path")
+                          if info.file_size > 256*1024*1024:
+                              raise SystemExit("Native library exceeds 256 MiB safety cap")
+                          target=extracted/apk.stem/p.name
+                          target.parent.mkdir(parents=True,exist_ok=True)
+                          with z.open(info) as src,target.open("wb") as dst:
+                              shutil.copyfileobj(src,dst,1024*1024)
+                          row={"split":apk.name,"path":name,"bytes":info.file_size,
+                               "sha256":hashlib.sha256(target.read_bytes()).hexdigest(),
+                               "extracted":str(target)}
+                          all_native.append(row)
+          report={"asset_file_count":len(asset_paths),"asset_extension_counts":dict(sorted(asset_ext.items())),
+                  "asset_paths":asset_paths,"dex_files":dex_summary,"native_libraries":all_native,
+                  "native_count":len(all_native),"apk_code_executed":False}
+          (root/"asset-inventory.json").write_text(json.dumps(report,indent=2)+"\\n")
+          PY
+          mkdir -p reports/asphalt-legends-54.1.0a/native-analysis
+          while IFS= read -r LIB; do
+            NAME="$(basename "$LIB")"
+            DIR="reports/asphalt-legends-54.1.0a/native-analysis"
+            readelf -h -d "$LIB" > "$DIR/$NAME.elf.txt" 2>&1 || true
+            nm -D --defined-only "$LIB" > "$DIR/$NAME.exports.txt" 2>&1 || true
+            strings -a "$LIB" | grep -Eai 'https?://|gameloft|asphalt|vulkan|opengl|renderer|shader|texture|physics|collision|vehicle|track|audio|asset|bundle|patch|stream|memory|gpu|cpu|unity|unreal|cocos|sqlite|protobuf|grpc|websocket|http' \
+              | head -n 500 > "$DIR/$NAME.indicators.txt" || true
+          done < <(find reports/asphalt-legends-54.1.0a/extracted-native -type f -name '*.so' | sort)
+
+      - name: Reconstruct managed DEX for code-path evidence
+        continue-on-error: true
+        shell: bash
+        env:
+          JAVA_OPTS: -Xmx5g
+        run: |
+          set -euo pipefail
+          curl --fail --location --retry 3 \
+            https://github.com/skylot/jadx/releases/download/v1.5.7/jadx-1.5.7.zip \
+            -o /tmp/jadx.zip
+          mkdir -p /opt/jadx
+          unzip -q /tmp/jadx.zip -d /opt/jadx
+          chmod +x /opt/jadx/bin/jadx
+          BASE="reports/asphalt-legends-54.1.0a/splits/Asphalt-54.1.0a.apk"
+          timeout 35m /opt/jadx/bin/jadx --deobf --show-bad-code --threads-count 2 \
+            --output-dir reports/asphalt-legends-54.1.0a/jadx "$BASE" \
+            2>&1 | tee reports/asphalt-legends-54.1.0a/jadx.log
+          grep -RniE 'loadLibrary|native |Vulkan|OpenGL|TouchDrive|nitro|drift|collision|physics|asset|obb|split|download|patch|multiplayer|matchmaking|socket|http' \
+            reports/asphalt-legends-54.1.0a/jadx/sources \
+            > reports/asphalt-legends-54.1.0a/jadx-keyword-index.txt || true
+
+      - name: Build final evidence summary
+        if: always()
+        shell: bash
+        run: |
+          python - <<'PY'
+          import json, pathlib, re
+          root=pathlib.Path("reports/asphalt-legends-54.1.0a")
+          base=root/"ASPHALT-LEGENDS-STATIC-AUDIT.md"
+          if not base.exists():
+              base.write_text("# Asphalt Legends 54.1.0a audit\\n\\nAcquisition or inventory failed before a complete evidence set was produced.\\n")
+          additions=["\\n## Native binary inspection results\\n"]
+          files=sorted((root/"native-analysis").glob("*.elf.txt")) if (root/"native-analysis").exists() else []
+          additions.append("ELF reports generated: "+str(len(files))+"\\n")
+          if (root/"asset-inventory.json").exists():
+              data=json.loads((root/"asset-inventory.json").read_text())
+              additions.append("Packaged asset files: "+str(data.get("asset_file_count",0))+"\\n")
+              additions.append("Native libraries extracted: "+str(data.get("native_count",0))+"\\n")
+              additions.append("Asset extension counts: "+json.dumps(data.get("asset_extension_counts",{}),sort_keys=True)+"\\n")
+          if (root/"apk-summary.txt").exists():
+              additions.append("\\n## Android package summary\\n\\n"+(root/"apk-summary.txt").read_text()[:12000]+"\\n")
+          if (root/"signatures/certificate-fingerprints.txt").exists():
+              additions.append("\\n## Signing fingerprints\\n\\n"+(root/"signatures/certificate-fingerprints.txt").read_text()+"\\n")
+          with base.open("a") as f: f.write("\\n".join(additions))
+          PY
+
+      - name: Upload complete static audit dossier
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: asphalt-legends-54.1.0a-static-audit
+          path: reports/asphalt-legends-54.1.0a/
+          if-no-files-found: warn
+          retention-days: 90
