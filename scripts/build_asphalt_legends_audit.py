@@ -158,8 +158,8 @@ def main():
           "- Native libraries: " + str(len(native_all)), "- DEX files: " + str(len(dex_all)),
           "- Nested ZIP/OBB archives recognized: " + str(len(nested)), "",
           "## Split inventory", "",
-          ("| Split APK | Bytes | Entries | Expanded bytes | Asset entries | "
-           "Native libraries | DEX |",
+          "| Split APK | Bytes | Entries | Expanded bytes | Asset entries | "
+          "Native libraries | DEX |",
           "|---|---:|---:|---:|---:|---:|---:|"]
     for r in sorted(rows, key=lambda x: x["bytes"], reverse=True):
         md.append("| " + r["name"] + " | " + f"{r['bytes']:,}" + " | " +
