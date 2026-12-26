@@ -315,6 +315,60 @@
           "A9-gameplay-common": [
             "Multiplayer/Transport/A9.protocol.ServerController.h"
           ]
+        },
+        "audio_reconstruction": {
+          "so_pack_inner_entries": 78,
+          "voxarch_music_archive": {
+            "version": 1,
+            "entry_count": 147,
+            "payload_bytes": 353412133,
+            "container_bytes": 353427053,
+            "extensions": {
+              ".mpc": {
+                "files": 98,
+                "bytes": 193334409
+              },
+              ".vxn": {
+                "files": 48,
+                "bytes": 160037642
+              },
+              ".voxdata": {
+                "files": 1,
+                "bytes": 40082
+              }
+            },
+            "vxn_chunk_types": [
+              "Afmt",
+              "Segm",
+              "Data",
+              "Plst",
+              "Stat",
+              "Trsn",
+              "Grps",
+              "Gprs"
+            ],
+            "asphalt9_vxn_codec": "Musepack codec 0x0800",
+            "segmented_subsongs": true,
+            "adaptive_playlist_transition_metadata": true
+          },
+          "vehicle_soundbank": {
+            "observed_magic": "Vxvs",
+            "observed_version_strings": [
+              "0.1.0",
+              "0.0.4"
+            ],
+            "decoded": false,
+            "sample_labels": [
+              "startup",
+              "clutch",
+              "idle",
+              "engine_load",
+              "engine_offload",
+              "gear_effects",
+              "turbo",
+              "supercharger"
+            ]
+          }
         }
       }
     },
