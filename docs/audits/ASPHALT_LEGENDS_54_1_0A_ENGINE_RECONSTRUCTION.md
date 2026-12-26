@@ -153,6 +153,14 @@ Additional embedded build-path strings expose a separate `A9-gameplay-logic` lay
 - `Multiplayer/Client/LocalCarPhysicsComponentProxy.cpp`
 - `Multiplayer/Client/RemoteCarPhysicsComponentProxy.cpp`
 
+The native binary also exposes adjacent game-specific layers:
+
+- **A9-business-logic** — examples include `ServerDBDataFactory.cpp`, `UserStateSerialization.cpp`, `MultiplayerSeriesHelpers.cpp`, `VaultHelpers.cpp` and onboarding/social/calendar helpers.
+- **A9-gameplay-server** — includes `Protocol/IssueRequestHelpers.cpp`.
+- **A9-gameplay-common** — includes the multiplayer transport protocol header `A9.protocol.ServerController.h`.
+
+This gives a stronger high-level decomposition: JetEngine handles generic rendering/scene infrastructure; A9-gameplay-logic handles the live simulation and AI; A9-business-logic handles game/account/progression state; A9-gameplay-server and gameplay-common expose the protocol/service boundary. The build-path strings do not reveal complete source files or prove server authority for every state variable.
+
 Typed data-interface names include `ICarPhysicsDefData`, `ICarPreWorstPhysicsDefData`, `ICarHandlingTemplateData`, `ICarChassisDefData`, `ICarLogicDefData`, `ICarBehaviorDefData`, `ICarVisualDefData`, `ICarSoundDefData`, `ICarSkidTrailsDefData`, `ICarBackTrailsDefData` and `ICarCustomAnimationsDefData`, alongside traffic/police/camera/speeder car definitions. Track and replay interfaces are also present. This suggests a modular vehicle schema separating physics/handling from logic, behavior, visuals, sound and effects; the exact serialized schema still needs decoding.
 
 Additional field-name evidence includes `tireWearParams`, `energyRegenerationPerSecondWhenDrifting`, `minEnergyPerPickup`, `optAngularVelocity`, `flatSpinDirection`, `optNitroLevel`, `isReversing`, `rammingPhase`, `maxEnergy`, `victimsUnderspeedCountdown`, `victimsMinSpeed`, `aggression`, `effectRadius`, `keepUpDuration`, `accumulated_time_s`, `isInvulnerableToHumanRacersDueToLag` and `slipstreamIntensity`. Racer role labels distinguish LocalPlayer, LocalAI, RemotePlayer and RemoteAI. Game-mode labels include Classic, TimeAttack, Chase, MoneyRun, Takedown, Collector, Drift, Endurance and Fighter.
