@@ -214,6 +214,8 @@ Other sampled entries reveal:
 - vehicle sound labels including startup, clutch, idle, engine load/off-load, generic gear effects, turbo and supercharger;
 - model-specific sound names such as Camaro, Porsche and Mustang variants.
 
+The native scripting surface also exposes a Sound subsystem with 2D/3D playback, fading, stop-all, audio snapshots and reverb activation/deactivation. A `VehicleEffectDef` data interface is present. Together with the vehicle-specific Vxvs labels, this indicates a separate sound/effect configuration layer integrated with gameplay scripts.
+
 The `Vxvs` payload is not yet decoded. The labels establish a structured, vehicle-specific soundbank surface, but do not yet reveal its complete schema, audio middleware or playback graph.
 
 ## 6. Content delivery and asset layout
