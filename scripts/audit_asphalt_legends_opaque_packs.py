@@ -466,7 +466,10 @@ def main() -> int:
                 f"- Inner expanded bytes: {inner['expanded_bytes']:,}",
                 f"- Inner extensions: {json.dumps(inner['extension_counts'], sort_keys=True)}",
                 f"- Inner magic signatures: {json.dumps(inner['magic_counts'], sort_keys=True)}",
-                f"- PIG / Clara / PVR candidates: {inner['pig_file_count']} / {inner['clara_file_count']} / {inner['pvr_magic_count']}",
+                (
+                    f"- PIG / Clara / PVR candidates: {inner['pig_file_count']} / "
+                    f"{inner['clara_file_count']} / {inner['pvr_magic_count']}"
+                ),
             ])
         if pack.get("inner_game_data"):
             markdown.append(
@@ -474,7 +477,8 @@ def main() -> int:
             )
         if pack.get("inner_pig_geometry"):
             markdown.append(
-                f"- Inner PIG geometry parser: {json.dumps(pack['inner_pig_geometry'], sort_keys=True)}"
+                "- Inner PIG geometry parser: "
+                + json.dumps(pack["inner_pig_geometry"], sort_keys=True)
             )
         if pack.get("inner_clara"):
             markdown.append(
