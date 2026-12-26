@@ -1,9 +1,6 @@
 name: Ghidra native analysis for Asphalt Legends
 
 on:
-  workflow_run:
-    workflows: ["Acquire and audit Asphalt Legends 54.1.0a"]
-    types: [completed]
   push:
     paths:
       - "scripts/ghidra/**"
@@ -18,7 +15,6 @@ permissions:
 
 jobs:
   ghidra-analysis:
-    if: github.event_name == 'push' || github.event.workflow_run.conclusion != 'cancelled'
     runs-on: ubuntu-latest
     timeout-minutes: 360
     env:
