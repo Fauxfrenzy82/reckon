@@ -259,7 +259,19 @@
           ],
           "vulkan_cache_filename": "device_vulkan.cache",
           "debug_tracy_port": 8087,
-          "caveat": "DEX reconstruction is best-effort and does not prove runtime scheduling or renderer selection."
+          "caveat": "DEX reconstruction is best-effort and does not prove runtime scheduling or renderer selection.",
+          "jpal_parent": "GameActivity",
+          "native_frame_callback": "OnDoFrame",
+          "frame_source": "Android Choreographer.FrameCallback",
+          "frame_timestamp_forwarded_to_native": true,
+          "surface_frame_rate_api": true,
+          "display_refresh_rate_queries": true,
+          "thermal_status_monitoring": true,
+          "surface_lifecycle_callbacks": [
+            "surfaceCreated",
+            "surfaceChanged",
+            "surfaceDestroyed"
+          ]
         },
         "racer_role_labels": [
           "LocalPlayer",
