@@ -101,7 +101,7 @@ jobs:
           test -s "$ROOT/apk-summary.txt"
           grep -Fq "com.gameloft.android.ANMP.GloftA9HM" "$ROOT/apk-summary.txt"
           grep -Eiq "54\\.1\\.0a" "$ROOT/apk-summary.txt"
-          UNIQUE_CERTS="$(grep -i 'certificate SHA-256 digest' "$ROOT"/signatures/*.txt \
+          UNIQUE_CERTS="$(grep -i 'Signer #1 certificate SHA-256 digest' "$ROOT"/signatures/*.txt \
             | sed -E 's/.*digest:[[:space:]]*//' | tr '[:upper:]' '[:lower:]' | sort -u)"
           test "$(printf '%s\n' "$UNIQUE_CERTS" | sed '/^$/d' | wc -l)" -eq 1
           printf '%s\n' "$UNIQUE_CERTS" | tee "$ROOT/signatures/unified-certificate-sha256.txt"
