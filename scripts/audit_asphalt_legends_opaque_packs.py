@@ -9,8 +9,15 @@ import json
 import math
 import pathlib
 import re
+import shutil
+import tempfile
 import zipfile
 from typing import Any
+
+from reckon.clara_inspector import ClaraInspectionError, inspect_clara_archive
+from reckon.game_data_inspector import GameDataInspectionError, inspect_game_data
+from reckon.pig_inspector import PigFormatError, inspect_pig_geometry_archive
+from reckon.texture_inspector import TextureFormatError, inspect_pvr
 
 MAGICS = [
     ("ZIP", b"PK\x03\x04"),
@@ -173,7 +180,7 @@ def main() -> int:
                 if info.filename.lower().endswith(".pack"):
                     with archive.open(info) as stream:
                         first_megabyte = stream.read(1024 * 1024)
-                    pack_details.append({
+                    pack_detail = {
                         **candidate,
                         "sha256": sha256_zip_member(archive, info),
                         "first_1mb_entropy": entropy(first_megabyte),
@@ -191,7 +198,175 @@ def main() -> int:
                                 "payload remains possible."
                             )
                         ),
-                    })
+                    }
+                    with tempfile.NamedTemporaryFile(suffix=".zip", delete=False) as temp_file:
+                        pack_path = pathlib.Path(temp_file.name)
+                        with archive.open(info) as source:
+                            shutil.copyfileobj(source, temp_file, length=8 * 1024 * 1024)
+                    try:
+                        with zipfile.ZipFile(pack_path) as inner:
+                            inner_infos = [
+                                item for item in inner.infolist() if not item.is_dir()
+                            ]
+                            inner_extensions = collections.Counter()
+                            inner_methods = collections.Counter()
+                            inner_magic = collections.Counter()
+                            inner_entropy = collections.Counter()
+                            inner_pvr = []
+                            inner_pig_count = 0
+                            inner_clara_count = 0
+                            inner_total_bytes = 0
+                            inner_largest = []
+                            for inner_info in inner_infos:
+                                inner_total_bytes += inner_info.file_size
+                                inner_name = pathlib.PurePosixPath(inner_info.filename).name
+                                inner_extensions[
+                                    pathlib.PurePosixPath(inner_name).suffix.lower() or "[none]"
+                                ] += 1
+                                inner_methods[zip_method(inner_info.compress_type)] += 1
+                                with inner.open(inner_info) as source:
+                                    inner_sample = source.read(4096)
+                                inner_matches = signatures_at_offsets(inner_sample)
+                                if inner_matches:
+                                    for match in inner_matches:
+                                        inner_magic[match["format"]] += 1
+                                else:
+                                    inner_magic["unknown"] += 1
+                                inner_entropy_value = entropy(inner_sample)
+                                if inner_entropy_value < 5.0:
+                                    inner_entropy["low_lt_5"] += 1
+                                elif inner_entropy_value < 7.2:
+                                    inner_entropy["medium_5_to_7_2"] += 1
+                                else:
+                                    inner_entropy["high_gte_7_2"] += 1
+                                suffix = pathlib.PurePosixPath(inner_name).suffix.lower()
+                                if suffix == ".pig":
+                                    inner_pig_count += 1
+                                if suffix in {".bclara", ".blibclara"}:
+                                    inner_clara_count += 1
+                                if inner_sample.startswith(b"PVR\\x03"):
+                                    try:
+                                        inner_pvr.append({
+                                            "path": inner_info.filename,
+                                            **inspect_pvr(inner_sample, inner_info.filename),
+                                        })
+                                    except (TextureFormatError, ValueError) as exc:
+                                        inner_pvr.append({
+                                            "path": inner_info.filename,
+                                            "status": "parse_failed",
+                                            "error": str(exc),
+                                        })
+                                inner_largest.append({
+                                    "path": inner_info.filename,
+                                    "bytes": inner_info.file_size,
+                                    "magic": inner_matches,
+                                    "sample_entropy": inner_entropy_value,
+                                })
+                            inner_summary = {
+                                "status": "parsed",
+                                "entry_count": len(inner_infos),
+                                "expanded_bytes": inner_total_bytes,
+                                "extension_counts": dict(sorted(inner_extensions.items())),
+                                "compression_methods": dict(sorted(inner_methods.items())),
+                                "magic_counts": dict(sorted(inner_magic.items())),
+                                "entropy_bins": dict(sorted(inner_entropy.items())),
+                                "pig_file_count": inner_pig_count,
+                                "clara_file_count": inner_clara_count,
+                                "pvr_magic_count": len(inner_pvr),
+                                "largest_entries": sorted(
+                                    inner_largest,
+                                    key=lambda item: item["bytes"],
+                                    reverse=True,
+                                )[:40],
+                                "pvr_textures": inner_pvr[:200],
+                            }
+                        pack_detail["inner_archive"] = inner_summary
+                        if inner_infos:
+                            try:
+                                game_report = inspect_game_data(pack_path)
+                                if not inner_extensions:
+                                    game_report["engine_assessment"]["interpretation"] = (
+                                        "No recognized extension-based payloads were "
+                                        "detected inside this pack."
+                                    )
+                                write_json(
+                                    output / "so-pack-game-data-inspection.json",
+                                    game_report,
+                                )
+                                pack_detail["inner_game_data"] = {
+                                    "status": "parsed",
+                                    "track_count": len(game_report.get("levels", [])),
+                                    "vehicle_model_count": game_report.get(
+                                        "vehicle_model_count", 0
+                                    ),
+                                    "report": "so-pack-game-data-inspection.json",
+                                }
+                            except (
+                                GameDataInspectionError,
+                                OSError,
+                                ValueError,
+                                RuntimeError,
+                            ) as exc:
+                                pack_detail["inner_game_data"] = {
+                                    "status": "failed",
+                                    "error": str(exc),
+                                }
+                        if inner_pig_count:
+                            try:
+                                pig_report = inspect_pig_geometry_archive(pack_path)
+                                write_json(
+                                    output / "so-pack-pig-geometry.json", pig_report
+                                )
+                                pack_detail["inner_pig_geometry"] = {
+                                    "status": "parsed",
+                                    "total_objects": pig_report.get("total_objects"),
+                                    "total_meshes": pig_report.get("total_meshes"),
+                                    "total_vertices": pig_report.get("total_vertices"),
+                                    "total_indices": pig_report.get("total_indices"),
+                                    "report": "so-pack-pig-geometry.json",
+                                }
+                            except (
+                                PigFormatError,
+                                OSError,
+                                ValueError,
+                                RuntimeError,
+                            ) as exc:
+                                pack_detail["inner_pig_geometry"] = {
+                                    "status": "failed",
+                                    "error": str(exc),
+                                }
+                        if inner_clara_count:
+                            try:
+                                clara_report = inspect_clara_archive(pack_path)
+                                write_json(
+                                    output / "so-pack-clara-inspection.json",
+                                    clara_report,
+                                )
+                                pack_detail["inner_clara"] = {
+                                    "status": "parsed",
+                                    "entity_count": clara_report.get(
+                                        "blibclara", {}
+                                    ).get("entity_count"),
+                                    "report": "so-pack-clara-inspection.json",
+                                }
+                            except (
+                                ClaraInspectionError,
+                                OSError,
+                                ValueError,
+                                RuntimeError,
+                            ) as exc:
+                                pack_detail["inner_clara"] = {
+                                    "status": "failed",
+                                    "error": str(exc),
+                                }
+                    except (zipfile.BadZipFile, OSError, RuntimeError) as exc:
+                        pack_detail["inner_archive"] = {
+                            "status": "not_a_readable_zip",
+                            "error": str(exc),
+                        }
+                    finally:
+                        pack_path.unlink(missing_ok=True)
+                    pack_details.append(pack_detail)
 
     for row in groups.values():
         row["compression_methods"] = dict(row["compression_methods"])
