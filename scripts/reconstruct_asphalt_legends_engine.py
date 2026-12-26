@@ -296,6 +296,7 @@ def main() -> int:
       "asset_and_audio_evidence": {"opaque_asset_summary": pack_summary,
         "vehicle_audio_sample_entries": sound_samples[:100], "vxvs_header_samples": vxvs,
         "voxarch_music_archives": voxarch_indexes,
+        "voxpack_audio_configurations": voxpack_configs,
         "interpretation": "Sound samples include vehicle-specific startup, idle, load/off-load, clutch, gear, turbo and supercharger labels. Vxvs is an observed header, not a decoded specification."},
       "limitations": [
         "Strings and embedded paths are static indicators, not runtime call traces.",
@@ -310,6 +311,9 @@ def main() -> int:
         (out / "voxarch-music-index.json").write_text(
             json.dumps({"format_reference":"https://github.com/anderlli0053/quickbms_scripts/blob/4b1dc12d721a98fcb284de98d91d651795c6daad/2/voxarch.bms",
                         "archives":voxarch_indexes}, indent=2) + "\n", encoding="utf-8")
+    if voxpack_configs:
+        (out / "voxpack-audio-config.json").write_text(
+            json.dumps({"configurations":voxpack_configs}, indent=2) + "\n", encoding="utf-8")
     md = [
       "# Asphalt Legends 54.1.0a — engine and dynamics reconstruction", "",
       "## Evidence boundary", "",
@@ -355,7 +359,12 @@ def main() -> int:
       "- Samples with observed Vxvs header: " + str(len(vxvs)),
       "- Parsed Voxarch v1 archives: " + str(len(voxarch_indexes)),
       "- Voxarch entry inventory: " + (json.dumps({"count":voxarch_indexes[0]["entry_count"],"extensions":voxarch_indexes[0]["extension_counts"],"payload_bytes":voxarch_indexes[0]["payload_bytes"]}) if voxarch_indexes else "not parsed"), "",
-      "The Voxarch v1 table is parsed from the preserved 1 MiB sample: it yields each embedded filename, byte size and offset without needing to extract or decode the audio payloads. VXN is a segmented Gameloft music format; the vgmstream parser identifies the Asphalt 9 codec as Musepack (codec 0x0800) and exposes per-segment offsets, sizes and sample counts. The Vxvs vehicle-sound payload structure remains undecoded.", "",
+      "The Voxarch v1 table is parsed from the preserved 1 MiB sample: it yields each embedded filename, byte size and offset without needing to extract or decode the audio payloads. VXN is a segmented Gameloft music format; the vgmstream parser identifies the Asphalt 9 codec as Musepack (codec 0x0800) and exposes per-segment offsets, sizes and sample counts.",
+      "- Voxpack1 audio configuration files: " + str(len(voxpack_configs)),
+      "- Voxpack schema fields: " + (", ".join(voxpack_configs[0]["schema_fields"][:70]) if voxpack_configs else "not parsed"),
+      "- Audio groups/tags: " + (", ".join(voxpack_configs[0]["audio_group_and_tag_names"][:70]) if voxpack_configs else "not parsed"),
+      "- Audio buses: " + (", ".join(voxpack_configs[0]["bus_and_volume_control_names"]) if voxpack_configs else "not parsed"),
+      "The Voxpack1 metadata names separate car/NPC engine and car banks, music, cinematic, ambience, tire, drift, skid, brake, impact, pass-by and UI sound groups. It also defines priority, looping, playlists, cooldown, 3D distance/rolloff, gain/pitch variation, fade, delay, buses and enhanced-3D controls. The vehicle engine group is explicitly named CAR_ENGINE_VXVS. The Vxvs sample payload format itself remains undecoded.", "",
       "## Remaining work", "",
       "1. Complete Ghidra function recovery and xref-led pseudocode export for libAsphalt9.so.",
       "2. Decode opaque gin, mde, mdc, sk, prb, tex and so.pack payloads.",
