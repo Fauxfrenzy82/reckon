@@ -230,7 +230,13 @@ The `Vxvs` samples have now been partially decoded beyond their headers. Across 
 - sample rates: 432 segments at 32 kHz and 106 at 44.1 kHz;
 - block alignment: 1024 or 2048 bytes.
 
-The Vxvs structure exposes `Segm`, `Cfgs`, `Conf`, `Cfgx` and `Data` markers. Individual WAVE segments contain `fmt`, `fact`, `voxa` and `data` chunks. The embedded labels include idle, on-load, off-load, startup, clutch, gear-change effects, turbo dump, turbo hiss and turbo whine, plus envelope names. This is strong evidence for per-vehicle, state-layered engine audio rather than one generic engine loop. The exact transition rules and parameter curves still need decoding.
+The Vxvs structure exposes `Segm`, `Cfgs`, `Conf`, `Cfgx` and `Data` markers. The segment table is now decoded for all 29 sampled prefixes: 27 use version 0.1.0 with 36-byte records, and two use version 0.0.4 with 32-byte records. Together they contain 586 segment records. Every sampled bank defines three configuration sets: `normal`, `NPC` and `Turbo`. The segment records carry IDs, type codes, sample rates, data-relative offsets, RIFF sizes, sample counts and gain values.
+
+Across those segment records, 442 use 32 kHz and 144 use 44.1 kHz. Their summed sample-count duration is 1,461.572 seconds (24 minutes 21.6 seconds) if every indexed segment is counted once; this is an inventory total, not the soundtrack's runtime duration. The segment table records type codes 2 and 3, whose semantics are not yet identified.
+
+Individual WAVE segments contain `fmt`, `fact`, `voxa` and `data` chunks. In the preserved 1 MiB sample prefixes, 538 complete RIFF/WAVE chunks were parsed and nine additional chunks were cut off by the sample boundary. The 538 complete chunks are all mono, 4-bit ADPCM: 357 IMA ADPCM and 181 Microsoft ADPCM. Their sample rates are 432 at 32 kHz and 106 at 44.1 kHz; block alignment is 1,024 or 2,048 bytes.
+
+The embedded labels include idle, on-load, off-load, startup, clutch, gear-change effects, turbo dump, turbo hiss and turbo whine, plus envelope names. This is strong evidence for per-vehicle, state-layered engine audio with separate normal/NPC/turbo configurations rather than one generic engine loop. The exact transition rules, RPM/throttle mapping and envelope curves still need decoding.
 
 The native scripting surface exposes a Sound subsystem with 2D/3D playback, fading, stop-all, audio snapshots and reverb activation/deactivation. A `VehicleEffectDef` data interface is present. This ties the soundbank/configuration layer to gameplay scripts, although the exact engine RPM/throttle-to-audio mapping is not yet recovered.
 
