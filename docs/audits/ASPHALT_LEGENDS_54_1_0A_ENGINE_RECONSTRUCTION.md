@@ -269,9 +269,27 @@ Most asset names are extensionless and hash-like. That explains why the first kn
 
 ## 7. Game services and networking
 
-The native library includes Asio, TLS and WebSocket++ indicators, along with GameAPI JNI bridges. A serialized request-name registry contains hundreds of service request names, including career race start/finish, multiplayer-series matchmaking/race lifecycle, party rooms, tournaments, split-screen, Gauntlet, special events and progression/purchase flows.
+The native library includes Asio, TLS and WebSocket++ indicators, along with GameAPI JNI bridges. A serialized request-name registry contains 396 distinct service request names.
 
-These names show that the Android binary contains a broad service integration layer. They do not establish whether a particular gameplay variable is server-authoritative, the exact network message schema, anti-cheat checks or latency compensation. Those questions require function-level analysis and authorized runtime observation.
+The largest identifiable event families are:
+
+| Request family | Names |
+|---|---:|
+| Gauntlet | 32 |
+| Roguelike | 21 |
+| Championship | 20 |
+| Party | 18 |
+| MultiplayerSeries | 14 |
+| Tournament | 8 |
+| Club | 6 |
+| Season | 6 |
+| Maintenance | 5 |
+| Onboarding | 4 |
+| Career | 3 |
+
+The registry also exposes car purchases, upgrades, Evo Tuning parts, blueprint conversion, rewards, vaults, sponsorships, black-market operations, clubs, progression, offers and event currencies. The Roguelike family includes mission lifecycle, race start/finish, health recovery, revives, alert levels, perk generation/rerolls, tech purchases and minesweeper-tile operations. This is a substantial server-backed game-services surface, not merely a multiplayer matchmaking client.
+
+These names show the breadth of the service integration layer. They do not establish whether a particular gameplay variable is server-authoritative, the exact network message schema, anti-cheat checks or latency compensation. Those questions require function-level analysis and authorized runtime observation.
 
 ## 8. Reconstruction status and next technical passes
 
