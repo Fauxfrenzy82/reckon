@@ -75,6 +75,13 @@ def main() -> int:
         "powerTrainThrottle", "powerTrainBrake", "driftTorqueWornMultiplier",
         "steeringSensitivity", "inputThrottle", "FlatSpin", "PerfectNitro", "Shockwave",
         "ActivateSpeederBoost", "GainNitroPoints", "EnterDriftArea", "ExitDriftArea"), 400)
+    gameplay_logic_paths = uniq([v for v in values if "A9-gameplay-logic" in v], 200)
+    vehicle_definition_types = find(("ICarPhysicsDefData", "ICarPreWorstPhysicsDefData",
+        "ICarChassisDefData", "ICarDefData", "ITrafficCarDefData", "IPoliceCarDefData",
+        "ICameraCarDefData"), 100)
+    physics_parameters = find(("driftMu", "gripFallOffStart", "gripFallOffEnd",
+        "steeringWheelPhysicsAngle_rad", "driftTorqueWornMultiplier",
+        "powerTrainThrottle", "powerTrainBrake", "inputThrottle", "steeringSensitivity"), 100)
     platform = find(("libGLESv2.so", "libGLESv3.so", "libEGL.so", "libOpenSLES.so",
         "libvulkan.so", "AssetPackManager", "JNI_OnLoad", "GameActivity_onCreate",
         "DoPrewarmMetashaders", "PrewarmScheduledItems"), 300)
@@ -146,7 +153,10 @@ def main() -> int:
       "gameplay_and_dynamics": {"script_api_group_count": len(api),
         "script_api_total_entries": sum(map(len, api.values())), "script_api_groups": api,
         "selected_dynamics_apis": dynamics_api, "control_and_dynamics_indicators": gameplay,
-        "interpretation": "Interfaces expose racer/race state, drift/nitro actions, collision impulses and velocities, dynamic/kinematic switching, breakables, force generators, replay and race-track triggers. Numeric physics constants and integrators are not yet recovered."},
+        "gameplay_logic_source_paths": gameplay_logic_paths,
+        "vehicle_definition_type_indicators": vehicle_definition_types,
+        "physics_parameter_name_indicators": physics_parameters,
+        "interpretation": "Interfaces expose racer/race state, drift/nitro actions, collision impulses and velocities, dynamic/kinematic switching, breakables, force generators, replay and race-track triggers. Separate A9-gameplay-logic source paths identify PhysicsContext, CarLogicComponent, AI directors and local/remote car-physics proxies. Named grip/drift/steering fields are present, but numeric physics constants and integrators are not yet recovered."},
       "network_and_game_services": {"indicators": network, "race_multiplayer_request_names": requests,
         "interpretation": "Native networking and career, multiplayer-series, party, tournament, split-screen and Gauntlet request surfaces are present; packet formats and server authority are not established."},
       "asset_and_audio_evidence": {"opaque_asset_summary": pack_summary,
