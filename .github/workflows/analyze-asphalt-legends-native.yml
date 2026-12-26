@@ -4,6 +4,9 @@ on:
   workflow_run:
     workflows: ["Acquire and audit Asphalt Legends 54.1.0a"]
     types: [completed]
+  push:
+    paths:
+      - "scripts/ghidra/**"
 
 permissions:
   actions: read
@@ -11,7 +14,7 @@ permissions:
 
 jobs:
   ghidra-analysis:
-    if: github.event.workflow_run.conclusion != 'cancelled'
+    if: github.event_name == 'push' || github.event.workflow_run.conclusion != 'cancelled'
     runs-on: ubuntu-latest
     timeout-minutes: 360
     env:
@@ -28,10 +31,19 @@ jobs:
       - name: Download the completed static audit artifact
         env:
           GH_TOKEN: ${{ github.token }}
+          EVENT_NAME: ${{ github.event_name }}
+          SOURCE_RUN_ID: ${{ github.event.workflow_run.id }}
         run: |
           set -euo pipefail
           mkdir -p artifacts/audit-report reports/ghidra
-          gh run download "${{ github.event.workflow_run.id }}" \
+          if [[ "$EVENT_NAME" == "workflow_run" ]]; then
+            RUN_ID="$SOURCE_RUN_ID"
+          else
+            RUN_ID="$(gh run list --workflow analyze-asphalt-legends.yml \
+              --status success --limit 1 --json databaseId --jq '.[0].databaseId')"
+          fi
+          test -n "$RUN_ID"
+          gh run download "$RUN_ID" \
             --name asphalt-legends-54.1.0a-audit-report \
             --dir artifacts/audit-report
           test -f artifacts/audit-report/extracted-native/config.arm64_v8a/libAsphalt9.so
@@ -59,7 +71,7 @@ jobs:
           timeout 150m "$GHIDRA_HOME/support/analyzeHeadless" \
             /tmp/ghidra-projects Asphalt9 \
             -import "$LIB" -overwrite \
-            -analysisTimeoutPerFile 120 -max-cpu 2 \
+            -analysisTimeoutPerFile 3600 -max-cpu 2 \
             -scriptPath "$GITHUB_WORKSPACE/scripts/ghidra" \
             -postScript ExportGameFunctions.java "$GITHUB_WORKSPACE/$OUT" \
             2>&1 | tee "$OUT/ghidra-headless.log"
