@@ -211,8 +211,10 @@ def main() -> int:
         "Notify", "Ad", "Add", "Remove")
     request_category_counts = collections.Counter()
     for request in requests:
-        category = next((p for p in request_prefixes if request.startswith(p)),
-                        re.match(r"[A-Z][a-z]+", request).group(0))
+        category = next((p for p in request_prefixes if request.startswith(p)), None)
+        if category is None:
+            match = re.match(r"[A-Z][a-z]+", request)
+            category = match.group(0) if match else "Other"
         request_category_counts[category] += 1
 
     opaque = {}
