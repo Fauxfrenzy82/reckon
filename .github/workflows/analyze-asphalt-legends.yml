@@ -224,7 +224,7 @@ jobs:
               --library reports/asphalt-legends-54.1.0a/extracted-native/config.arm64_v8a/libAsphalt9.so \
               --opaque-report reports/asphalt-legends-54.1.0a/opaque-pack-analysis/opaque-asset-pack-audit.json \
               --opaque-root reports/asphalt-legends-54.1.0a/opaque-pack-analysis \
-              --jadx-root reports/asphalt-legends-54.1.0a/jadx/sources/com/gameloft/asphalt9 \
+              --jadx-root reports/asphalt-legends-54.1.0a/jadx/sources/com/gameloft \
               --output reports/asphalt-legends-54.1.0a/engine-reconstruction
           else
             echo "Native library unavailable; engine reconstruction skipped."
