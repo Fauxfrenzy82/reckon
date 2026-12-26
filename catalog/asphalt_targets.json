@@ -368,7 +368,20 @@
               "turbo",
               "supercharger"
             ]
-          }
+          },
+          "sound_scripting_methods": [
+            "Play2D",
+            "Play2DWithFading",
+            "Play3D",
+            "Play3DWithFading",
+            "StopAll",
+            "StopAllWithFading",
+            "PushSnapshot",
+            "PopSnapshot",
+            "ActivateReverb",
+            "DeactivateReverb"
+          ],
+          "vehicle_effect_definition_interface": "VehicleEffectDef"
         }
       }
     },
