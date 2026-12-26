@@ -217,9 +217,9 @@ def main() -> int:
         if not sample_path.is_file():
             continue
         raw_sample = sample_path.read_bytes()
-        if raw_sample.startswith(b"\\x89jtex"):
+        if raw_sample.startswith(b"\x89jtex"):
             format_hint = "jet_texture_jtex"
-        elif raw_sample.startswith(b"\\x89jmox"):
+        elif raw_sample.startswith(b"\x89jmox"):
             format_hint = "jet_mesh_jmox"
         elif raw_sample.startswith(b"Vxvs"):
             format_hint = "gameloft_vxvs_soundbank"
@@ -235,11 +235,11 @@ def main() -> int:
             "first_128_bytes_hex": raw_sample[:128].hex(),
             "sample_entropy": sample_meta.get("sample_1mb_entropy"),
             "signatures": sample_meta.get("signatures_first_1mb", []),
-            "zstd_magic_offsets": [m.start() for m in re.finditer(b"\\x28\\xb5\\x2f\\xfd", raw_sample)],
-            "gzip_magic_offsets": [m.start() for m in re.finditer(b"\\x1f\\x8b\\x08", raw_sample)],
-            "zlib_candidate_offsets": [m.start() for m in re.finditer(rb"\\x78[\\x01\\x5e\\x9c\\xda]", raw_sample)],
+            "zstd_magic_offsets": [m.start() for m in re.finditer(b"\x28\xb5\x2f\xfd", raw_sample)],
+            "gzip_magic_offsets": [m.start() for m in re.finditer(b"\x1f\x8b\x08", raw_sample)],
+            "zlib_candidate_offsets": [m.start() for m in re.finditer(rb"\x78[\x01\x5e\x9c\xda]", raw_sample)],
             "sample_strings": [x.decode("utf-8", "replace") for x in
-                re.findall(rb"[\\x20-\\x7e]{4,}", raw_sample)][:60]
+                re.findall(rb"[\x20-\x7e]{4,}", raw_sample)][:60]
         })
     pack_summary = {}
     sound_samples = []
