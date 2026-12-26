@@ -385,7 +385,30 @@
               "turbo_whine",
               "envelope"
             ],
-            "custom_format_fully_decoded": false
+            "custom_format_fully_decoded": false,
+            "format_version_counts": {
+              "0.1.0": 27,
+              "0.0.4": 2
+            },
+            "segment_record_count": 586,
+            "segment_config_names": [
+              "normal",
+              "NPC",
+              "Turbo"
+            ],
+            "segment_sample_rate_counts": {
+              "32000": 442,
+              "44100": 144
+            },
+            "segment_duration_seconds": 1461.572,
+            "segment_type_code_counts": {
+              "2": 330,
+              "3": 256
+            },
+            "segment_record_strides": {
+              "0.1.0": 36,
+              "0.0.4": 32
+            }
           },
           "sound_scripting_methods": [
             "Play2D",
