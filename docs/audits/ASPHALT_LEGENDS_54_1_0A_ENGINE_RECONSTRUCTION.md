@@ -216,7 +216,7 @@ The embedded `music.voxdata` file begins with `Voxpack1`. Its readable schema an
 
 The schema includes sound/wave/bank/pack links, priority and voice-stealing policies, loops and playlists, random selection/probability, cooldowns, 2D/3D modes, actor-relative positioning, reference/max distance, rolloff, volume and pitch variation, fade-in/fade-out, random offsets, delay, reverb-related snapshots, enhanced-3D controls and per-bus volume sliders. Buses include master, aux1–aux5, SFX, engine and music.
 
-This is direct evidence of a structured sound system with spatialized audio, layered engine groups, playback prioritization and adaptive music configuration. The full Voxpack binary schema and all object records are not yet decoded.
+This is direct evidence of a structured sound system with spatialized audio, layered engine groups, playback prioritization and adaptive music configuration. The file also contains `Asphalt_9`, `iPhone`, and `VoxCreatorStamp` metadata, including a 2026-11-20 stamp with tool version 0.1.4.6368. This records the embedded audio-authoring metadata; it does not establish the exact export pipeline used for every sound asset. The full Voxpack binary schema and all object records are not yet decoded.
 
 ### Vehicle engine soundbanks
 
