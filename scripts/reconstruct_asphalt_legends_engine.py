@@ -77,6 +77,9 @@ def main() -> int:
         "steeringSensitivity", "inputThrottle", "FlatSpin", "PerfectNitro", "Shockwave",
         "ActivateSpeederBoost", "GainNitroPoints", "EnterDriftArea", "ExitDriftArea"), 400)
     gameplay_logic_paths = uniq([v for v in values if "A9-gameplay-logic" in v], 200)
+    a9_architecture_paths = uniq([v for v in values if any(name in v for name in (
+        "A9-gameplay-logic", "A9-business-logic", "A9-gameplay-server",
+        "A9-gameplay-common"))], 400)
     vehicle_definition_types = find(("ICarPhysicsDefData", "ICarPreWorstPhysicsDefData",
         "ICarChassisDefData", "ICarDefData", "ICarHandlingTemplateData",
         "ICarBehaviorDefData", "ICarLogicDefData", "ICarSoundDefData",
@@ -211,6 +214,7 @@ def main() -> int:
         "script_api_total_entries": sum(map(len, api.values())), "script_api_groups": api,
         "selected_dynamics_apis": dynamics_api, "control_and_dynamics_indicators": gameplay,
         "gameplay_logic_source_paths": gameplay_logic_paths,
+        "a9_gameplay_architecture_source_paths": a9_architecture_paths,
         "vehicle_definition_type_indicators": vehicle_definition_types,
         "physics_parameter_name_indicators": physics_parameters,
         "racer_role_labels": racer_roles,
@@ -252,7 +256,7 @@ def main() -> int:
       "- Scripting API entries: " + str(sum(map(len, api.values()))),
       "- Main interfaces: Racer, Race, DynamicCollision, DynamicBreakable, ForceGenerator, Collision, RaceTrackTrigger, PoliceVehicle, PostFX, CameraWithTarget and Replay.",
       "- Control/dynamics indicators: " + ", ".join(gameplay[:45]),
-      "- Gameplay-logic source paths: " + ", ".join(gameplay_logic_paths[:20]),
+      "- A9 gameplay/business/server source paths: " + ", ".join(a9_architecture_paths[:30]),
       "- Vehicle definition types: " + ", ".join(vehicle_definition_types[:20]),
       "- Physics/handling parameter names: " + ", ".join(physics_parameters),
       "- Racer role labels: " + ", ".join(racer_roles),
