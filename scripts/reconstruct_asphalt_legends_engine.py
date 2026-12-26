@@ -92,8 +92,10 @@ def main() -> int:
         "aggression", "effectRadius", "keepUpDuration", "accumulated_time_s",
         "isInvulnerableToHumanRacersDueToLag", "slipstreamIntensity",
         "powerTrainThrottle", "powerTrainBrake", "inputThrottle", "steeringSensitivity"), 150)
-    racer_roles = find(("LocalPlayer, LocalAI, RemotePlayer, RemoteAI"), 10)
-    game_mode_labels = find(("Classic, TimeAttack, Chase, MoneyRun, Takedown, Collector, Drift, Endurance, Fighter"), 10)
+    racer_role_text = find(("LocalPlayer, LocalAI, RemotePlayer, RemoteAI"), 10)
+    racer_roles = [part.strip() for value in racer_role_text for part in value.split(",") if part.strip()]
+    game_mode_text = find(("Classic, TimeAttack, Chase, MoneyRun, Takedown, Collector, Drift, Endurance, Fighter"), 10)
+    game_mode_labels = [part.strip() for value in game_mode_text for part in value.split(",") if part.strip()]
     platform = find(("libGLESv2.so", "libGLESv3.so", "libEGL.so", "libOpenSLES.so",
         "libvulkan.so", "AssetPackManager", "JNI_OnLoad", "GameActivity_onCreate",
         "DoPrewarmMetashaders", "PrewarmScheduledItems"), 300)
