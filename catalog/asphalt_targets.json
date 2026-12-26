@@ -138,7 +138,101 @@
         "observed_vxvs_soundbank_sample_headers": 29,
         "exact_vehicle_physics_constants_recovered": false,
         "runtime_profiling_performed": false,
-        "native_function_pseudocode_complete": false
+        "native_function_pseudocode_complete": false,
+        "engine_modules": [
+          "Jet-gpu",
+          "Jet-draw",
+          "Jet-scene",
+          "MetaShaderBuilder",
+          "A9-gameplay-logic"
+        ],
+        "graphics_reconstruction": {
+          "embedded_shader_resources": 32,
+          "native_dependencies": [
+            "libGLESv2.so",
+            "libGLESv3.so",
+            "libEGL.so",
+            "libOpenSLES.so"
+          ],
+          "vulkan_backend_code_present": true,
+          "runtime_backend_selection_proven": false,
+          "rendering_features": [
+            "froxel_dynamic_lighting",
+            "gpu_skinning",
+            "impostor_rendering",
+            "temporal_anti_aliasing",
+            "cascaded_shadow_maps",
+            "post_processing",
+            "metashader_prewarming"
+          ],
+          "froxel_compute_workgroup": [
+            8,
+            8,
+            1
+          ],
+          "max_lights_per_froxel": 32
+        },
+        "gameplay_logic_source_paths": [
+          "A9-gameplay-logic/src/PhysicsContext.cpp",
+          "A9-gameplay-logic/src/Cars/CarLogicComponent.cpp",
+          "A9-gameplay-logic/src/AI/AiDirectorBase.cpp",
+          "A9-gameplay-logic/src/AI/AiDirectorTimeBased.cpp",
+          "A9-gameplay-logic/src/Multiplayer/Client/LocalCarPhysicsComponentProxy.cpp",
+          "A9-gameplay-logic/src/Multiplayer/Client/RemoteCarPhysicsComponentProxy.cpp"
+        ],
+        "vehicle_definition_type_indicators": [
+          "ICarPhysicsDefData",
+          "ICarPreWorstPhysicsDefData",
+          "ICarChassisDefData",
+          "ICarDefData",
+          "ITrafficCarDefData",
+          "IPoliceCarDefData",
+          "ICameraCarDefData"
+        ],
+        "physics_parameter_name_indicators": [
+          "driftMu",
+          "gripFallOffStart",
+          "gripFallOffEnd",
+          "steeringWheelPhysicsAngle_rad",
+          "driftTorqueWornMultiplier",
+          "powerTrainThrottle",
+          "powerTrainBrake",
+          "inputThrottle",
+          "steeringSensitivity"
+        ],
+        "android_host_and_prewarming": {
+          "common_activity_parent": "JPal",
+          "native_library_name": "Asphalt9",
+          "game_phase_states": [
+            "Menu",
+            "MenuReload",
+            "Loading",
+            "Gameplay",
+            "GameplayEndRace"
+          ],
+          "prewarm_service_process_count": 8,
+          "prewarm_service_classes": [
+            "PrewarmService",
+            "PrewarmService1",
+            "PrewarmService2",
+            "PrewarmService3",
+            "PrewarmService4",
+            "PrewarmService5",
+            "PrewarmService6",
+            "PrewarmService7"
+          ],
+          "ipc": "Android Messenger/ServiceConnection",
+          "prewarm_operations": [
+            "metashader_prewarming",
+            "entry_point_gpu_setup",
+            "scheduled_items",
+            "no_entry_point_items",
+            "flush_cache_blob_to_disk"
+          ],
+          "vulkan_cache_filename": "device_vulkan.cache",
+          "debug_tracy_port": 8087,
+          "caveat": "DEX reconstruction is best-effort and does not prove runtime scheduling or renderer selection."
+        }
       }
     },
     {
