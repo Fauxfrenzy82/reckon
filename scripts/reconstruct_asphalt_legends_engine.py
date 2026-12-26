@@ -27,6 +27,51 @@ def strings(path: pathlib.Path) -> list[tuple[int, str]]:
 def uniq(values: list[str], limit: int = 500) -> list[str]:
     return sorted(set(values))[:limit]
 
+def parse_vxvs_wave(buf: bytes, offset: int) -> dict[str, Any] | None:
+    if buf[offset:offset + 4] != b"RIFF" or offset + 12 > len(buf):
+        return None
+    riff_size = struct.unpack_from("<I", buf, offset + 4)[0]
+    end = offset + 8 + riff_size
+    if end > len(buf):
+        return {"offset": offset, "riff_bytes": 8 + riff_size, "truncated_in_sample": True}
+    if buf[offset + 8:offset + 12] != b"WAVE":
+        return None
+    pos = offset + 12
+    fmt = None
+    fact_samples = None
+    data_bytes = None
+    voxa = None
+    while pos + 8 <= end:
+        chunk_id = buf[pos:pos + 4]
+        chunk_size = struct.unpack_from("<I", buf, pos + 4)[0]
+        start = pos + 8
+        stop = start + chunk_size
+        if stop > end:
+            break
+        if chunk_id == b"fmt " and chunk_size >= 16:
+            fmt = struct.unpack_from("<HHIIHH", buf, start)
+        elif chunk_id == b"fact" and chunk_size >= 4:
+            fact_samples = struct.unpack_from("<I", buf, start)[0]
+        elif chunk_id == b"data":
+            data_bytes = chunk_size
+        elif chunk_id == b"voxa":
+            voxa = buf[start:stop].split(b"\0", 1)[0].decode("ascii", "replace")
+        pos = stop + (chunk_size & 1)
+    if fmt is None:
+        return None
+    tag, channels, rate, avg_bytes, align, bits = fmt
+    codec_names = {1: "PCM", 2: "MS_ADPCM", 17: "IMA_ADPCM"}
+    return {
+        "offset": offset, "riff_bytes": 8 + riff_size,
+        "format_tag": tag, "codec": codec_names.get(tag, "unknown"),
+        "channels": channels, "sample_rate": rate,
+        "average_bytes_per_second": avg_bytes, "block_align": align,
+        "bits_per_sample": bits, "fact_samples": fact_samples,
+        "data_bytes": data_bytes,
+        "duration_seconds": fact_samples / rate if fact_samples and rate else None,
+        "voxa_metadata": voxa
+    }
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--library", required=True, type=pathlib.Path)
@@ -211,12 +256,58 @@ def main() -> int:
                                     })
 
     vxvs = []
+    vxvs_sample_sizes = {}
+    for pack in opaque.get("pack_files", []):
+        for entry in pack.get("inner_archive", {}).get("largest_entries", []):
+            if entry.get("sample_file"):
+                vxvs_sample_sizes[entry["sample_file"]] = entry.get("bytes")
     if args.opaque_root and args.opaque_root.is_dir():
         for sample in sorted(args.opaque_root.glob("so-pack-inner-samples/*.bin")):
-            head = sample.read_bytes()[:64]
-            if head.startswith(b"Vxvs"):
-                vxvs.append({"sample": sample.name, "header_hex": head.hex(),
-                    "version": head[8:16].split(b"\0", 1)[0].decode("ascii", "replace")})
+            sample_bytes = sample.read_bytes()
+            if sample_bytes.startswith(b"Vxvs"):
+                rel = sample.relative_to(args.opaque_root).as_posix()
+                waves = []
+                truncated_waves = 0
+                pos = sample_bytes.find(b"RIFF")
+                while pos >= 0:
+                    wave = parse_vxvs_wave(sample_bytes, pos)
+                    if wave and wave.get("truncated_in_sample"):
+                        truncated_waves += 1
+                        break
+                    if wave:
+                        waves.append(wave)
+                        pos = sample_bytes.find(b"RIFF", pos + wave["riff_bytes"])
+                    else:
+                        pos = sample_bytes.find(b"RIFF", pos + 4)
+                sample_strings = [x.decode("utf-8", "replace") for x in
+                    re.findall(rb"[\x20-\x7e]{4,}", sample_bytes)]
+                sound_labels = uniq([x for x in sample_strings if
+                    re.match(r"^(normal|Turbo|startup|clutch|turbodump|OnLoad|OffLoad|Turbo Hiss|Turbo Whine|Envelope[-0-9]+|.*_Startup|.*_Lp_.*|sfx_gear_.*|sfx_turbo_.*)$", x)], 150)
+                vxvs.append({
+                    "sample": sample.name, "sampled_bytes": len(sample_bytes),
+                    "original_entry_bytes": vxvs_sample_sizes.get(rel),
+                    "header_hex": sample_bytes[:64].hex(),
+                    "version": sample_bytes[8:16].split(b"\0", 1)[0].decode("ascii", "replace"),
+                    "has_segment_chunk": b"Segm" in sample_bytes[:8192],
+                    "has_config_chunk": b"Cfgs" in sample_bytes[:8192],
+                    "config_records_present": b"Conf" in sample_bytes[:8192] and b"Cfgx" in sample_bytes[:8192],
+                    "sound_labels": sound_labels,
+                    "complete_wave_chunks": waves,
+                    "truncated_wave_chunks_at_sample_boundary": truncated_waves
+                })
+    all_vxvs_waves = [wave for sample in vxvs for wave in sample["complete_wave_chunks"]]
+    vxvs_summary = {
+        "sample_files": len(vxvs),
+        "complete_wave_chunks_in_sampled_prefixes": len(all_vxvs_waves),
+        "truncated_wave_chunks_at_1mb_sample_boundary": sum(x["truncated_wave_chunks_at_sample_boundary"] for x in vxvs),
+        "codec_counts": dict(collections.Counter(x["codec"] for x in all_vxvs_waves)),
+        "format_tag_counts": dict(collections.Counter(str(x["format_tag"]) for x in all_vxvs_waves)),
+        "sample_rate_counts": dict(collections.Counter(str(x["sample_rate"]) for x in all_vxvs_waves)),
+        "channel_counts": dict(collections.Counter(str(x["channels"]) for x in all_vxvs_waves)),
+        "bits_per_sample_counts": dict(collections.Counter(str(x["bits_per_sample"]) for x in all_vxvs_waves)),
+        "block_align_counts": dict(collections.Counter(str(x["block_align"]) for x in all_vxvs_waves)),
+        "decoded_sample_duration_seconds": round(sum(x["duration_seconds"] or 0 for x in all_vxvs_waves), 3)
+    }
 
     java_evidence = {}
     if args.jadx_root and args.jadx_root.is_dir():
@@ -297,6 +388,7 @@ def main() -> int:
         "vehicle_audio_sample_entries": sound_samples[:100], "vxvs_header_samples": vxvs,
         "voxarch_music_archives": voxarch_indexes,
         "voxpack_audio_configurations": voxpack_configs,
+        "vxvs_soundbank_summary": vxvs_summary,
         "interpretation": "Sound samples include vehicle-specific startup, idle, load/off-load, clutch, gear, turbo and supercharger labels. Vxvs is an observed header, not a decoded specification."},
       "limitations": [
         "Strings and embedded paths are static indicators, not runtime call traces.",
@@ -314,6 +406,9 @@ def main() -> int:
     if voxpack_configs:
         (out / "voxpack-audio-config.json").write_text(
             json.dumps({"configurations":voxpack_configs}, indent=2) + "\n", encoding="utf-8")
+    if vxvs:
+        (out / "vxvs-soundbank-index.json").write_text(
+            json.dumps({"summary":vxvs_summary,"samples":vxvs}, indent=2) + "\n", encoding="utf-8")
     md = [
       "# Asphalt Legends 54.1.0a — engine and dynamics reconstruction", "",
       "## Evidence boundary", "",
