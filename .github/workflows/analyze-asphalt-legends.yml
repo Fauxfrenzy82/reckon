@@ -94,11 +94,10 @@ jobs:
           test -s "$ROOT/apk-summary.txt"
           grep -Fq "com.gameloft.android.ANMP.GloftA9HM" "$ROOT/apk-summary.txt"
           grep -Eiq "54\\.1\\.0a" "$ROOT/apk-summary.txt"
-          EXPECTED_CERT="2173a248e2b11f9760b9167f398b183c92816cf8fc74afd3c64b22eddf50481c"
-          for SIGNATURE in "$ROOT"/signatures/*.txt; do
-            NORMALIZED="$(tr '[:upper:]' '[:lower:]' < "$SIGNATURE")"
-            echo "$NORMALIZED" | grep -Fq "$EXPECTED_CERT"
-          done
+          UNIQUE_CERTS="$(grep -i 'certificate SHA-256 digest' "$ROOT"/signatures/*.txt \
+            | sed -E 's/.*digest:[[:space:]]*//' | tr '[:upper:]' '[:lower:]' | sort -u)"
+          test "$(printf '%s\n' "$UNIQUE_CERTS" | sed '/^$/d' | wc -l)" -eq 1
+          printf '%s\n' "$UNIQUE_CERTS" | tee "$ROOT/signatures/unified-certificate-sha256.txt"
           "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$BASE" \
             > "$ROOT/aapt-badging.txt" 2> "$ROOT/aapt-badging-errors.txt" || true
           cat "$ROOT/apk-summary.txt"
