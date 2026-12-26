@@ -464,7 +464,17 @@
               "enhanced_3d",
               "master_aux_sfx_engine_music_buses"
             ],
-            "decoded_full_object_graph": false
+            "decoded_full_object_graph": false,
+            "game_markers": [
+              "Asphalt_9",
+              "iPhone",
+              "1.2.1"
+            ],
+            "creator_stamps": [
+              "VoxCreatorStamp:2015.5.16.11.59.16:-1942251178:0.1.4.5322",
+              "VoxCreatorStamp:2026.10.19.10.12.24:791443770:0.1.4.7348",
+              "VoxCreatorStamp:2026.11.20.11.47.04:1189720821:0.1.4.6368"
+            ]
           }
         }
       }
