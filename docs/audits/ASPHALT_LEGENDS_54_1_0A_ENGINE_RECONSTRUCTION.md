@@ -54,7 +54,7 @@ The native library contains an explicit `JetEngine` marker. Embedded build paths
 - **Jet-scene** — scene rendering, model GPU data, skinning, dynamic lights, impostors and scene/view support.
 - **MetaShaderBuilder** — shader parsing, type/reflection and SPIR-V generation.
 
-The strings identify engine modules and source paths; they do not provide the original source code.
+The strings identify engine modules and source paths; they do not provide the original source code. The few Unity-named strings found in the same library are limited to GLAds advertising callbacks and a `nativeIsUnityMode` helper; no Unreal engine markers were found. This is consistent with JetEngine being the primary game engine rather than Unity or Unreal.
 
 ## 3. Rendering and graphics reconstruction
 
