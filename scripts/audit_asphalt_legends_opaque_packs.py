@@ -416,6 +416,35 @@ def main() -> int:
                         pack_path.unlink(missing_ok=True)
                     pack_details.append(pack_detail)
 
+    group_candidates = collections.defaultdict(list)
+    for size, apk, info, candidate in all_samples:
+        parts = pathlib.PurePosixPath(candidate["path"]).parts
+        group = parts[1] if len(parts) > 1 else "root"
+        if group not in ("so", "obb"):
+            group_candidates[group].append((size, apk, info, candidate))
+
+    asset_group_samples = []
+    for group, candidates in sorted(group_candidates.items()):
+        sample_dir = output / "asset-group-samples" / group
+        sample_dir.mkdir(parents=True, exist_ok=True)
+        for _size, apk, info, candidate in sorted(
+            candidates, key=lambda item: item[0], reverse=True
+        )[:8]:
+            with zipfile.ZipFile(apk) as archive:
+                with archive.open(info) as stream:
+                    sample = stream.read(1024 * 1024)
+            digest_name = hashlib.sha256(info.filename.encode("utf-8")).hexdigest()[:16]
+            sample_path = sample_dir / f"{digest_name}.first-1mb.bin"
+            sample_path.write_bytes(sample)
+            asset_group_samples.append({
+                **candidate,
+                "sample_file": sample_path.relative_to(output).as_posix(),
+                "sampled_bytes": len(sample),
+                "sample_1mb_entropy": entropy(sample),
+                "signatures_first_1mb": signatures_at_offsets(sample, scan_limit=1024 * 1024),
+                "sample_strings": strings_from_sample(sample, limit=40),
+            })
+
     for row in groups.values():
         row["compression_methods"] = dict(row["compression_methods"])
         row["magic_counts"] = dict(row["magic_counts"])
@@ -445,6 +474,8 @@ def main() -> int:
         "asset_expanded_bytes": total_asset_bytes,
         "asset_groups": groups,
         "top_120_asset_samples": sample_report,
+        "asset_group_sample_count": len(asset_group_samples),
+        "asset_group_samples": asset_group_samples,
         "pack_files": pack_details,
         "limitations": [
             (
@@ -480,6 +511,15 @@ def main() -> int:
             f"| {name} | {row['file_count']:,} | {row['total_bytes']:,} | "
             f"{row['extensionless_count']:,} | {row['hashed_filename_count']:,} |"
         )
+    markdown.extend(["", "## Representative 1 MiB samples by asset group", ""])
+    markdown.append(f"- Samples saved: {len(asset_group_samples)}")
+    for sample in asset_group_samples:
+        markdown.append(
+            f"- {sample['split']} | {sample['path']} | {sample['bytes']:,} bytes | "
+            f"sample {sample['sample_file']} | signatures {json.dumps(sample['signatures_first_1mb'])}"
+        )
+        if sample.get("sample_strings"):
+            markdown.append("  strings: " + " ; ".join(sample["sample_strings"][:12]))
     markdown.extend(["", "## Pack containers", ""])
     if not pack_details:
         markdown.append("No .pack files were present.")
