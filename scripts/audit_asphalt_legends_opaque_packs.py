@@ -58,10 +58,10 @@ def entropy(data: bytes) -> float:
     )
 
 
-def signatures_at_offsets(data: bytes) -> list[dict[str, Any]]:
+def signatures_at_offsets(data: bytes, scan_limit: int = 4096) -> list[dict[str, Any]]:
     found = []
     for label, magic in MAGICS:
-        offset = data.find(magic, 0, min(len(data), 4096))
+        offset = data.find(magic, 0, min(len(data), scan_limit))
         if offset >= 0:
             found.append({"format": label, "offset": offset})
     return found
@@ -232,8 +232,22 @@ def main() -> int:
                                 ] += 1
                                 inner_methods[zip_method(inner_info.compress_type)] += 1
                                 with inner.open(inner_info) as source:
-                                    inner_sample = source.read(4096)
+                                    first_megabyte = source.read(1024 * 1024)
+                                inner_sample = first_megabyte[:4096]
                                 inner_matches = signatures_at_offsets(inner_sample)
+                                sample_dir = output / "so-pack-inner-samples"
+                                sample_dir.mkdir(parents=True, exist_ok=True)
+                                sample_name = (
+                                    pathlib.PurePosixPath(inner_info.filename).name
+                                    .replace("/", "_")
+                                    .replace("\\", "_")
+                                )
+                                sample_path = sample_dir / f"{sample_name}.first-1mb.bin"
+                                sample_path.write_bytes(first_megabyte)
+                                inner_full_hash = sha256_zip_member(inner, inner_info)
+                                inner_first_megabyte_signatures = signatures_at_offsets(
+                                    first_megabyte, scan_limit=1024 * 1024
+                                )
                                 if inner_matches:
                                     for match in inner_matches:
                                         inner_magic[match["format"]] += 1
@@ -277,8 +291,17 @@ def main() -> int:
                                 inner_largest.append({
                                     "path": inner_info.filename,
                                     "bytes": inner_info.file_size,
+                                    "sha256": inner_full_hash,
                                     "magic": inner_matches,
                                     "sample_entropy": inner_entropy_value,
+                                    "first_1mb_entropy": entropy(first_megabyte),
+                                    "signatures_first_1mb": inner_first_megabyte_signatures,
+                                    "sample_strings": strings_from_sample(
+                                        first_megabyte, limit=30
+                                    ),
+                                    "sample_file": str(
+                                        sample_path.relative_to(output)
+                                    ),
                                 })
                             inner_summary = {
                                 "status": "parsed",
@@ -481,6 +504,19 @@ def main() -> int:
                     f"- PIG / Clara / PVR candidates: {inner['pig_file_count']} / "
                     f"{inner['clara_file_count']} / {inner['pvr_magic_count']}"
                 ),
+                "- Inner entry fingerprints:",
+            ])
+            for entry in inner.get("largest_entries", []):
+                markdown.append(
+                    f"  - {entry['path']} | {entry['bytes']:,} bytes | "
+                    f"SHA-256 {entry['sha256']} | entropy {entry['first_1mb_entropy']} | "
+                    f"signatures {json.dumps(entry['signatures_first_1mb'])}"
+                )
+                if entry.get("sample_strings"):
+                    markdown.append(
+                        "    strings: " + " ; ".join(entry["sample_strings"][:8])
+                    )
+            markdown.append("")
             ])
         if pack.get("inner_game_data"):
             markdown.append(
