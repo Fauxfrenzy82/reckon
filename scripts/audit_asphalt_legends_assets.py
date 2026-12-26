@@ -148,10 +148,10 @@ def main() -> int:
             write_json(output / "game-data-inspection.json", game_report)
             results["game_data"] = {
                 "status": "parsed",
-                "track_count": len(game_report.get("tracks", [])),
-                "vehicle_model_count": len(game_report.get("vehicle_models", [])),
-                "collision_shape_count": len(game_report.get("shape_files", [])),
-                "graphics_profiles": game_report.get("gameprofiles"),
+                "track_count": len(game_report.get("levels", [])),
+                "vehicle_model_count": game_report.get("vehicle_model_count", 0),
+                "collision_shape_count": game_report.get("shape_definitions", {}).get("files_found", 0),
+                "graphics_profiles": game_report.get("configuration", {}).get("gameprofiles"),
                 "report": "game-data-inspection.json",
             }
         except (GameDataInspectionError, OSError, ValueError) as exc:
@@ -174,9 +174,9 @@ def main() -> int:
                     "total_meshes": pig_report.get("total_meshes"),
                     "total_vertices": pig_report.get("total_vertices"),
                     "total_indices": pig_report.get("total_indices"),
-                    "decoded_mesh_count": pig_report.get("decoded_mesh_count"),
-                    "invalid_mesh_count": pig_report.get("invalid_mesh_count"),
-                    "encoding_counts": pig_report.get("encoding_counts"),
+                    "decoded_mesh_count": pig_report.get("geometry_decode", {}).get("decoded_meshes"),
+                    "invalid_mesh_count": pig_report.get("geometry_decode", {}).get("invalid_meshes"),
+                    "encoding_counts": pig_report.get("geometry_decode", {}).get("encoding_counts"),
                     "report": "pig-geometry-inspection.json",
                 }
             except (PigFormatError, OSError, ValueError, RuntimeError) as exc:
@@ -194,11 +194,10 @@ def main() -> int:
                 write_json(output / "clara-inspection.json", clara_report)
                 results["clara"] = {
                     "status": "parsed",
-                    "blibclara_count": clara_report.get("blibclara_count"),
-                    "bclara_count": clara_report.get("bclara_count"),
-                    "entity_count": clara_report.get("entity_count"),
-                    "opaque_entity_count": clara_report.get("opaque_entity_count"),
-                    "entity_class_counts": clara_report.get("entity_class_counts"),
+                    "blibclara_status": clara_report.get("blibclara", {}).get("status"),
+                    "bclara_count": clara_report.get("bclara_file_count"),
+                    "entity_count": clara_report.get("blibclara", {}).get("entity_count"),
+                    "entity_class_counts": clara_report.get("blibclara", {}).get("entity_class_counts"),
                     "all_byte_identical_roundtrips": clara_report.get(
                         "all_byte_identical_roundtrips"
                     ),
