@@ -200,10 +200,20 @@ def main() -> int:
             continue
         for item in value.split(","):
             item = item.strip()
-            if item.endswith("Request") and any(t.lower() in item.lower()
-                for t in ("Race", "Matchmaking", "Tournament", "Party", "Career", "Gauntlet")):
+            if item.endswith("Request"):
                 request_names.append(item)
-    requests = uniq(request_names, 600)
+    requests = uniq(request_names, 1000)
+    request_prefixes = ("Roguelike", "Gauntlet", "Championship", "MultiplayerSeries",
+        "Multiplayer", "Party", "Tournament", "Club", "Season", "Career",
+        "Maintenance", "Onboarding", "EvoTuning", "TopUp", "FirstPurchase",
+        "ChoiceReward", "Buy", "Upgrade", "Install", "Acquire", "Convert",
+        "Apply", "Trash", "Claim", "Receive", "Gain", "Unlock", "Set",
+        "Notify", "Ad", "Add", "Remove")
+    request_category_counts = collections.Counter()
+    for request in requests:
+        category = next((p for p in request_prefixes if request.startswith(p)),
+                        re.match(r"[A-Z][a-z]+", request).group(0))
+        request_category_counts[category] += 1
 
     opaque = {}
     if args.opaque_report and args.opaque_report.is_file():
@@ -473,8 +483,10 @@ def main() -> int:
         "racer_role_labels": racer_roles,
         "game_mode_labels": game_mode_labels,
         "interpretation": "Interfaces expose racer/race state, drift/nitro actions, collision impulses and velocities, dynamic/kinematic switching, breakables, force generators, replay and race-track triggers. Separate A9-gameplay-logic source paths identify PhysicsContext, CarLogicComponent, AI directors and local/remote car-physics proxies. Named grip/drift/steering fields are present, but numeric physics constants and integrators are not yet recovered."},
-      "network_and_game_services": {"indicators": network, "race_multiplayer_request_names": requests,
-        "interpretation": "Native networking and career, multiplayer-series, party, tournament, split-screen and Gauntlet request surfaces are present; packet formats and server authority are not established."},
+      "network_and_game_services": {"indicators": network, "game_service_request_count": len(requests),
+        "game_service_request_category_counts": dict(request_category_counts),
+        "game_service_request_names": requests,
+        "interpretation": "The binary contains a serialized game-service registry spanning career, progression, upgrades, clubs, multiplayer-series, parties, tournaments, Gauntlet, championships and Roguelike event systems. Packet formats and server authority are not established."},
       "android_host_and_prewarming": java_evidence,
       "asset_payload_samples": {
         "sample_count": len(asset_group_payload_samples),
@@ -550,7 +562,9 @@ def main() -> int:
       "The Android host is CommonActivity, which loads the Asphalt9 native library through JPal, a subclass of Android GameActivity. JPal implements Choreographer.FrameCallback and forwards each frame timestamp to native OnDoFrame while scheduling the next callback. It also supports surface.setFrameRate, enumerates supported display refresh rates, monitors Android thermal status and handles surface lifecycle events. This establishes a vsync-driven native frame entry point, but not whether simulation uses a fixed timestep or how rendering and physics are decoupled.",
       "The decompiled wrapper identifies eight prewarm service classes managed through Messenger/ServiceConnection IPC, with native callbacks for metashader and GPU-item prewarming. The service exposes a device_vulkan.cache filename and a Tracy port marker in non-retail builds. These are code-path indicators; actual process scheduling and cache hit rates need runtime profiling.", "",
       "## Race and online services", "",
-      "- Request/API indicators: " + ", ".join(requests[:80]),
+      "- Game-service request names: " + str(len(requests)),
+      "- Request categories: " + json.dumps(dict(request_category_counts)),
+      "- Request/API examples: " + ", ".join(requests[:80]),
       "- Native network indicators: " + ", ".join(network[:25]), "",
       "Distinct career, multiplayer-series, party, tournament, split-screen and Gauntlet service surfaces are present. Request names alone do not prove the authoritative simulation or wire protocol.", "",
       "## Assets and vehicle audio", "",
