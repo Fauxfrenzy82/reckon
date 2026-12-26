@@ -476,6 +476,43 @@
               "VoxCreatorStamp:2026.11.20.11.47.04:1189720821:0.1.4.6368"
             ]
           }
+        },
+        "game_service_registry": {
+          "distinct_request_names": 396,
+          "major_families": {
+            "Gauntlet": 32,
+            "Roguelike": 21,
+            "Championship": 20,
+            "Party": 18,
+            "MultiplayerSeries": 14,
+            "Tournament": 8,
+            "Club": 6,
+            "Season": 6,
+            "Maintenance": 5,
+            "Onboarding": 4,
+            "Career": 3
+          },
+          "notable_systems": [
+            "career",
+            "car_purchase_and_upgrade",
+            "evo_tuning",
+            "blueprint_conversion",
+            "club",
+            "multiplayer_series",
+            "party_rooms",
+            "tournaments",
+            "gauntlet",
+            "championship",
+            "roguelike_missions",
+            "roguelike_perks",
+            "roguelike_minesweeper",
+            "sponsorship",
+            "black_market",
+            "vault",
+            "offers",
+            "rewards"
+          ],
+          "server_authority_proven": false
         }
       }
     },
