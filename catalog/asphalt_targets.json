@@ -183,11 +183,22 @@
         "vehicle_definition_type_indicators": [
           "ICarPhysicsDefData",
           "ICarPreWorstPhysicsDefData",
+          "ICarHandlingTemplateData",
           "ICarChassisDefData",
-          "ICarDefData",
+          "ICarLogicDefData",
+          "ICarBehaviorDefData",
+          "ICarVisualDefData",
+          "ICarSoundDefData",
+          "ICarSkidTrailsDefData",
+          "ICarBackTrailsDefData",
+          "ICarCustomAnimationsDefData",
+          "ICarFilterDefData",
           "ITrafficCarDefData",
           "IPoliceCarDefData",
-          "ICameraCarDefData"
+          "ICameraCarDefData",
+          "ISpeederCarEffectsEffectsDefData",
+          "ITrackDefData",
+          "IReplayDefData"
         ],
         "physics_parameter_name_indicators": [
           "driftMu",
@@ -195,6 +206,23 @@
           "gripFallOffEnd",
           "steeringWheelPhysicsAngle_rad",
           "driftTorqueWornMultiplier",
+          "tireWearParams",
+          "energyRegenerationPerSecondWhenDrifting",
+          "minEnergyPerPickup",
+          "optAngularVelocity",
+          "flatSpinDirection",
+          "optNitroLevel",
+          "isReversing",
+          "rammingPhase",
+          "maxEnergy",
+          "victimsUnderspeedCountdown",
+          "victimsMinSpeed",
+          "aggression",
+          "effectRadius",
+          "keepUpDuration",
+          "accumulated_time_s",
+          "isInvulnerableToHumanRacersDueToLag",
+          "slipstreamIntensity",
           "powerTrainThrottle",
           "powerTrainBrake",
           "inputThrottle",
@@ -232,7 +260,24 @@
           "vulkan_cache_filename": "device_vulkan.cache",
           "debug_tracy_port": 8087,
           "caveat": "DEX reconstruction is best-effort and does not prove runtime scheduling or renderer selection."
-        }
+        },
+        "racer_role_labels": [
+          "LocalPlayer",
+          "LocalAI",
+          "RemotePlayer",
+          "RemoteAI"
+        ],
+        "game_mode_labels": [
+          "Classic",
+          "TimeAttack",
+          "Chase",
+          "MoneyRun",
+          "Takedown",
+          "Collector",
+          "Drift",
+          "Endurance",
+          "Fighter"
+        ]
       }
     },
     {
