@@ -244,7 +244,7 @@ def main() -> int:
                                     inner_pig_count += 1
                                 if suffix in {".bclara", ".blibclara"}:
                                     inner_clara_count += 1
-                                if inner_sample.startswith(b"PVR\\x03"):
+                                if inner_sample.startswith(b"PVR\x03"):
                                     try:
                                         inner_pvr.append({
                                             "path": inner_info.filename,
@@ -284,7 +284,14 @@ def main() -> int:
                         if inner_infos:
                             try:
                                 game_report = inspect_game_data(pack_path)
-                                if not inner_extensions:
+                                known_inner_extensions = {
+                                    ".pig", ".bclara", ".blibclara", ".shapedef",
+                                    ".sbsbin", ".mpc", ".ogg", ".pvr",
+                                }
+                                if not any(
+                                    extension in known_inner_extensions
+                                    for extension in inner_extensions
+                                ):
                                     game_report["engine_assessment"]["interpretation"] = (
                                         "No recognized extension-based payloads were "
                                         "detected inside this pack."
@@ -444,8 +451,29 @@ def main() -> int:
             f"- Header: {pack['first_256_bytes_hex'][:128]}",
             f"- Signature scan: {json.dumps(pack['signatures_in_first_4kb'])}",
             f"- Interpretation: {pack['interpretation']}",
-            "",
         ])
+        inner = pack.get("inner_archive", {})
+        if inner.get("status") == "parsed":
+            markdown.extend([
+                f"- Inner ZIP entries: {inner['entry_count']:,}",
+                f"- Inner expanded bytes: {inner['expanded_bytes']:,}",
+                f"- Inner extensions: {json.dumps(inner['extension_counts'], sort_keys=True)}",
+                f"- Inner magic signatures: {json.dumps(inner['magic_counts'], sort_keys=True)}",
+                f"- PIG / Clara / PVR candidates: {inner['pig_file_count']} / {inner['clara_file_count']} / {inner['pvr_magic_count']}",
+            ])
+        if pack.get("inner_game_data"):
+            markdown.append(
+                f"- Inner game-data parser: {json.dumps(pack['inner_game_data'], sort_keys=True)}"
+            )
+        if pack.get("inner_pig_geometry"):
+            markdown.append(
+                f"- Inner PIG geometry parser: {json.dumps(pack['inner_pig_geometry'], sort_keys=True)}"
+            )
+        if pack.get("inner_clara"):
+            markdown.append(
+                f"- Inner Clara parser: {json.dumps(pack['inner_clara'], sort_keys=True)}"
+            )
+        markdown.append("")
     (output / "opaque-asset-pack-audit.md").write_text(
         "\n".join(markdown) + "\n", encoding="utf-8"
     )
