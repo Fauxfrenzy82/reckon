@@ -33,6 +33,7 @@ def main() -> int:
     ap.add_argument("--output", required=True, type=pathlib.Path)
     ap.add_argument("--opaque-report", type=pathlib.Path)
     ap.add_argument("--opaque-root", type=pathlib.Path)
+    ap.add_argument("--jadx-root", type=pathlib.Path)
     args = ap.parse_args()
     lib = args.library.resolve(strict=True)
     out = args.output.resolve()
@@ -131,6 +132,39 @@ def main() -> int:
                 vxvs.append({"sample": sample.name, "header_hex": head.hex(),
                     "version": head[8:16].split(b"\0", 1)[0].decode("ascii", "replace")})
 
+    java_evidence = {}
+    if args.jadx_root and args.jadx_root.is_dir():
+        def java_text(name: str) -> str:
+            file = args.jadx_root / name
+            return file.read_text(encoding="utf-8", errors="replace") if file.is_file() else ""
+        common = java_text("CommonActivity.java")
+        prewarm = java_text("PrewarmService.java")
+        manager = java_text("MultiprocessPrewarmerManager.java")
+        connection = java_text("PrewarmServiceConnection.java")
+        phases = re.findall(r'new GamePhase\("([^"]+)"', common)
+        services = sorted(set(re.findall(r"(PrewarmService[0-7]?)\.class", manager)))
+        native_methods = []
+        for source in (common, prewarm, manager, connection):
+            native_methods.extend(re.findall(
+                r"(?:public|private|protected)\s+(?:static\s+)?native\s+[\w<>\[\].?]+\s+(\w+)\s*\(",
+                source))
+        cache_match = re.search(r'return\s+getClass\(\)\.getSimpleName\(\)\.concat\("([^"]+)"\)', prewarm)
+        library_match = re.search(r'LIB_NAME\s*=\s*"([^"]+)"', common)
+        parent_match = re.search(r'class\s+CommonActivity\s+extends\s+(\w+)', common)
+        java_evidence = {
+            "source_files_found": sum(bool(x) for x in (common, prewarm, manager, connection)),
+            "common_activity_parent": parent_match.group(1) if parent_match else None,
+            "native_library_name": library_match.group(1) if library_match else None,
+            "game_phase_states": phases,
+            "prewarm_service_process_count": len(services),
+            "prewarm_service_classes": services,
+            "native_bridge_methods": uniq(native_methods, 100),
+            "vulkan_cache_filename": cache_match.group(1) if cache_match else None,
+            "debug_tracy_port_8087_marker": "TRACY_PORT" in prewarm and "8087" in prewarm,
+            "multiprocess_prewarm_manager_present": bool(manager),
+            "messenger_service_connection_present": bool(connection),
+        }
+
     result: dict[str, Any] = {
       "schema_version": 1, "target": "Asphalt Legends Android 54.1.0a",
       "package": "com.gameloft.android.ANMP.GloftA9HM", "analysis_mode": "static_only_no_execution",
@@ -159,6 +193,7 @@ def main() -> int:
         "interpretation": "Interfaces expose racer/race state, drift/nitro actions, collision impulses and velocities, dynamic/kinematic switching, breakables, force generators, replay and race-track triggers. Separate A9-gameplay-logic source paths identify PhysicsContext, CarLogicComponent, AI directors and local/remote car-physics proxies. Named grip/drift/steering fields are present, but numeric physics constants and integrators are not yet recovered."},
       "network_and_game_services": {"indicators": network, "race_multiplayer_request_names": requests,
         "interpretation": "Native networking and career, multiplayer-series, party, tournament, split-screen and Gauntlet request surfaces are present; packet formats and server authority are not established."},
+      "android_host_and_prewarming": java_evidence,
       "asset_and_audio_evidence": {"opaque_asset_summary": pack_summary,
         "vehicle_audio_sample_entries": sound_samples[:100], "vxvs_header_samples": vxvs,
         "interpretation": "Sound samples include vehicle-specific startup, idle, load/off-load, clutch, gear, turbo and supercharger labels. Vxvs is an observed header, not a decoded specification."},
@@ -197,6 +232,10 @@ def main() -> int:
       "- Physics/handling parameter names: " + ", ".join(physics_parameters), "",
       "Embedded source paths identify PhysicsContext, CarLogicComponent, time-based AI director code, and separate local/remote car-physics component proxies. Vehicle definition interfaces include car physics and chassis data types. Named fields such as driftMu, gripFallOffStart and gripFallOffEnd suggest explicit grip/drift tuning surfaces, but their units and exact semantics are not proven.",
       "The exposed dynamics surface includes linear/angular velocity access, impulse application, dynamic/kinematic switching, racer wreck/respawn, drift areas, nitro-point gain/reset and speeder boost activation. Exact integrators, tyre models, grip curves, suspension coefficients, mass values and nitro equations remain unrecovered.", "",
+      "## Android host and shader prewarming", "",
+      "- Java wrapper evidence: " + JSON.stringify(java_evidence),
+      "",
+      "The Android host is CommonActivity, which loads the Asphalt9 native library. The decompiled wrapper identifies eight prewarm service classes managed through Messenger/ServiceConnection IPC, with native callbacks for metashader and GPU-item prewarming. The service exposes a device_vulkan.cache filename and a Tracy port marker in non-retail builds. These are code-path indicators; actual process scheduling and cache hit rates need runtime profiling.", "",
       "## Race and online services", "",
       "- Request/API indicators: " + ", ".join(requests[:80]),
       "- Native network indicators: " + ", ".join(network[:25]), "",
