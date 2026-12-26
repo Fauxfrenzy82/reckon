@@ -1,7 +1,7 @@
 import ghidra.app.decompiler.DecompInterface;
 import ghidra.app.decompiler.DecompileResults;
 import ghidra.app.script.GhidraScript;
-import ghidra.program.model.data.Data;
+import ghidra.program.model.listing.Data;
 import ghidra.program.model.listing.DataIterator;
 import ghidra.program.model.listing.Function;
 import ghidra.program.model.listing.FunctionIterator;
@@ -46,7 +46,7 @@ public class ExportGameFunctions extends GhidraScript {
         int matchedStrings = 0;
         DataIterator dataIterator = currentProgram.getListing().getDefinedData(true);
         while (dataIterator.hasNext()) {
-            monitor.checkCanceled();
+            monitor.checkCancelled();
             Data data = dataIterator.next();
             if (!data.hasStringValue()) {
                 continue;
