@@ -122,9 +122,23 @@ Relevant parameter-like strings include:
 - `inputThrottle`
 - `steeringSensitivity`
 - `driftTorqueWornMultiplier`
+- `driftMu`
+- `gripFallOffStart`
+- `gripFallOffEnd`
+- `steeringWheelPhysicsAngle_rad`
 - `useCarVisualBrake`
 
-These are useful search anchors for the next native-function pass. They do not establish the values or exact mathematical meaning of the associated parameters.
+Additional embedded build-path strings expose a separate `A9-gameplay-logic` layer, including:
+
+- `PhysicsContext.cpp`
+- `Cars/CarLogicComponent.cpp`
+- `AI/AiDirectorBase.cpp` and `AI/AiDirectorTimeBased.cpp`
+- `Multiplayer/Client/LocalCarPhysicsComponentProxy.cpp`
+- `Multiplayer/Client/RemoteCarPhysicsComponentProxy.cpp`
+
+Typed data-interface names include `ICarPhysicsDefData`, `ICarPreWorstPhysicsDefData`, `ICarChassisDefData` and `ICarDefData`, alongside traffic/police/camera car definition interfaces. This indicates a vehicle-definition layer distinct from the generic Jet scene/rendering layer, and separate local/remote car-physics proxy classes. The names `driftMu`, `gripFallOffStart` and `gripFallOffEnd` are consistent with explicit grip/drift tuning parameters, but their units and exact mathematical semantics are not established by the string table alone.
+
+These names are search anchors for the native-function pass. They do not establish parameter values or the exact mathematical meaning of each field.
 
 ### What is not yet reconstructed
 
