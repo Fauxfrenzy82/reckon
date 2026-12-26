@@ -252,17 +252,28 @@ def main() -> int:
                                 if suffix in {".bclara", ".blibclara"}:
                                     inner_clara_count += 1
                                 if inner_sample.startswith(b"PVR\x03"):
-                                    try:
+                                    if inner_info.file_size > 256 * 1024 * 1024:
                                         inner_pvr.append({
                                             "path": inner_info.filename,
-                                            **inspect_pvr(inner_sample, inner_info.filename),
+                                            "status": "skipped_size_limit",
+                                            "bytes": inner_info.file_size,
                                         })
-                                    except (TextureFormatError, ValueError) as exc:
-                                        inner_pvr.append({
-                                            "path": inner_info.filename,
-                                            "status": "parse_failed",
-                                            "error": str(exc),
-                                        })
+                                    else:
+                                        try:
+                                            with inner.open(inner_info) as source:
+                                                texture_data = source.read()
+                                            inner_pvr.append({
+                                                "path": inner_info.filename,
+                                                **inspect_pvr(
+                                                    texture_data, inner_info.filename
+                                                ),
+                                            })
+                                        except (TextureFormatError, ValueError) as exc:
+                                            inner_pvr.append({
+                                                "path": inner_info.filename,
+                                                "status": "parse_failed",
+                                                "error": str(exc),
+                                            })
                                 inner_largest.append({
                                     "path": inner_info.filename,
                                     "bytes": inner_info.file_size,
