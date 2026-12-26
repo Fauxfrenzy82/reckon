@@ -206,17 +206,33 @@ The `.vxn` files are not ordinary flat audio files. The VGMStream VXN parser doc
 
 Format references: [Voxarch directory parser](https://github.com/anderlli0053/quickbms_scripts/blob/4b1dc12d721a98fcb284de98d91d651795c6daad/2/voxarch.bms) · [VGMStream Gameloft VXN parser](https://github.com/vgmstream/vgmstream/blob/cd98dc3337de202a7bf641a3e6e718546f1ecb99/src/meta/vxn.c).
 
-### Vehicle soundbanks
+### Voxpack audio configuration
 
-Other sampled entries reveal:
+The embedded `music.voxdata` file begins with `Voxpack1`. Its readable schema and configuration strings expose a proprietary Gameloft audio configuration layer. Recovered groups include:
 
-- a second observed binary header, `Vxvs`, with version-like strings such as `0.1.0` and `0.0.4`;
-- vehicle sound labels including startup, clutch, idle, engine load/off-load, generic gear effects, turbo and supercharger;
-- model-specific sound names such as Camaro, Porsche and Mustang variants.
+- `CAR_MAIN`, `CAR_NPC`, `ENGINE_MAIN`, `ENGINE_NPC`, `CAR_ENGINE_VXVS` and `CAR_CHASSIS`;
+- `MUSIC`, `CINEMATIC`, `EPIC`, `AMBIENCE`, `Passby`, `IMPACT`, `TIRE`, `DRIFT`, `SKIDS`, `BRAKE`, `SURFACES` and `TRANSITION`;
+- gameplay/UI categories for nitro, pickups, respawn, impact, multiplayer transitions and HUD.
 
-The native scripting surface also exposes a Sound subsystem with 2D/3D playback, fading, stop-all, audio snapshots and reverb activation/deactivation. A `VehicleEffectDef` data interface is present. Together with the vehicle-specific Vxvs labels, this indicates a separate sound/effect configuration layer integrated with gameplay scripts.
+The schema includes sound/wave/bank/pack links, priority and voice-stealing policies, loops and playlists, random selection/probability, cooldowns, 2D/3D modes, actor-relative positioning, reference/max distance, rolloff, volume and pitch variation, fade-in/fade-out, random offsets, delay, reverb-related snapshots, enhanced-3D controls and per-bus volume sliders. Buses include master, aux1–aux5, SFX, engine and music.
 
-The `Vxvs` payload is not yet decoded. The labels establish a structured, vehicle-specific soundbank surface, but do not yet reveal its complete schema, audio middleware or playback graph.
+This is direct evidence of a structured sound system with spatialized audio, layered engine groups, playback prioritization and adaptive music configuration. The full Voxpack binary schema and all object records are not yet decoded.
+
+### Vehicle engine soundbanks
+
+The `Vxvs` samples have now been partially decoded beyond their headers. Across 29 sampled soundbank prefixes:
+
+- 29 distinct vehicle-name prefixes and 248 distinct engine-sound labels were recovered;
+- 538 complete embedded RIFF/WAVE segments were parsed, with 9 additional RIFF segments truncated only by the 1 MiB sample boundary;
+- all 538 complete segments are mono and 4-bit ADPCM;
+- format tag 17 (IMA ADPCM): 357 segments;
+- format tag 2 (Microsoft ADPCM): 181 segments;
+- sample rates: 432 segments at 32 kHz and 106 at 44.1 kHz;
+- block alignment: 1024 or 2048 bytes.
+
+The Vxvs structure exposes `Segm`, `Cfgs`, `Conf`, `Cfgx` and `Data` markers. Individual WAVE segments contain `fmt`, `fact`, `voxa` and `data` chunks. The embedded labels include idle, on-load, off-load, startup, clutch, gear-change effects, turbo dump, turbo hiss and turbo whine, plus envelope names. This is strong evidence for per-vehicle, state-layered engine audio rather than one generic engine loop. The exact transition rules and parameter curves still need decoding.
+
+The native scripting surface exposes a Sound subsystem with 2D/3D playback, fading, stop-all, audio snapshots and reverb activation/deactivation. A `VehicleEffectDef` data interface is present. This ties the soundbank/configuration layer to gameplay scripts, although the exact engine RPM/throttle-to-audio mapping is not yet recovered.
 
 ## 6. Content delivery and asset layout
 
