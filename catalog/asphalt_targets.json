@@ -513,6 +513,26 @@
             "rewards"
           ],
           "server_authority_proven": false
+        },
+        "scripting_api_namespace_counts": {
+          "PostFX": 82,
+          "Race": 27,
+          "Racer": 27,
+          "Garage": 21,
+          "Movie": 19,
+          "ForceGenerator": 14,
+          "CameraWithTarget": 13,
+          "DynamicCollision": 13,
+          "GameplayGUI": 13,
+          "PoliceVehicle": 13,
+          "View": 13,
+          "ParticleSystem": 12,
+          "Tutorial": 11,
+          "Sound": 10,
+          "DynamicBreakable": 9,
+          "Replay": 9,
+          "Obstacle": 9,
+          "Trigger": 9
         }
       }
     },
