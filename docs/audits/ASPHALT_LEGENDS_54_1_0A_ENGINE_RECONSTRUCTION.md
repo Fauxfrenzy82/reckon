@@ -33,6 +33,12 @@ The library exports `GameActivity_onCreate` and `JNI_OnLoad`, alongside extensiv
 The managed Android wrapper adds further architectural detail:
 
 - `CommonActivity` extends Gameloft's `JPal` base and defines the native library name as `Asphalt9`.
+- `JPal` itself extends Android GameActivity and implements `Choreographer.FrameCallback`.
+- Its `doFrame(frameTimeNanos)` callback schedules the next frame callback and forwards the current timestamp to native `OnDoFrame(nativeContext, frameTimeNanos)`.
+- The wrapper exposes `SetFrameRate`, supported-refresh-rate enumeration, maximum refresh-rate queries, surface-created/changed/destroyed callbacks and Android thermal-status monitoring.
+
+This gives a concrete Android-to-native frame-loop boundary. It is a vsync/Choreographer-driven entry point, but static evidence does not reveal whether simulation is fixed-step, variable-step or decoupled from rendering.
+
 - Its explicit application phases are Menu, MenuReload, Loading, Gameplay and GameplayEndRace.
 - `PrewarmService` is accompanied by seven sibling service classes. `MultiprocessPrewarmerManager` binds the eight services and coordinates them through Android Messenger IPC.
 - The services expose native operations for metashader prewarming, entry-point GPU setup, scheduled/no-entry-point prewarming and flushing cache blobs to disk.
