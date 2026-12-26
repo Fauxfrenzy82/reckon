@@ -157,7 +157,9 @@ def main() -> int:
                 "status": "parsed",
                 "track_count": len(game_report.get("levels", [])),
                 "vehicle_model_count": game_report.get("vehicle_model_count", 0),
-                "collision_shape_count": game_report.get("shape_definitions", {}).get("files_found", 0),
+                "collision_shape_count": game_report.get("shape_definitions", {}).get(
+                    "files_found", 0
+                ),
                 "graphics_profiles": game_report.get("configuration", {}).get("gameprofiles"),
                 "report": "game-data-inspection.json",
             }
@@ -181,8 +183,12 @@ def main() -> int:
                     "total_meshes": pig_report.get("total_meshes"),
                     "total_vertices": pig_report.get("total_vertices"),
                     "total_indices": pig_report.get("total_indices"),
-                    "decoded_mesh_count": pig_report.get("geometry_decode", {}).get("decoded_meshes"),
-                    "invalid_mesh_count": pig_report.get("geometry_decode", {}).get("invalid_meshes"),
+                    "decoded_mesh_count": pig_report.get("geometry_decode", {}).get(
+                        "decoded_meshes"
+                    ),
+                    "invalid_mesh_count": pig_report.get("geometry_decode", {}).get(
+                        "invalid_meshes"
+                    ),
                     "encoding_counts": pig_report.get("geometry_decode", {}).get("encoding_counts"),
                     "report": "pig-geometry-inspection.json",
                 }
@@ -204,7 +210,9 @@ def main() -> int:
                     "blibclara_status": clara_report.get("blibclara", {}).get("status"),
                     "bclara_count": clara_report.get("bclara_file_count"),
                     "entity_count": clara_report.get("blibclara", {}).get("entity_count"),
-                    "entity_class_counts": clara_report.get("blibclara", {}).get("entity_class_counts"),
+                    "entity_class_counts": clara_report.get("blibclara", {}).get(
+                        "library_entity_class_counts"
+                    ),
                     "all_byte_identical_roundtrips": clara_report.get(
                         "all_byte_identical_roundtrips"
                     ),
