@@ -353,21 +353,39 @@
           },
           "vehicle_soundbank": {
             "observed_magic": "Vxvs",
-            "observed_version_strings": [
-              "0.1.0",
-              "0.0.4"
-            ],
-            "decoded": false,
-            "sample_labels": [
+            "sampled_files": 29,
+            "vehicle_name_prefixes": 29,
+            "distinct_engine_sound_labels": 248,
+            "complete_riff_wave_chunks_in_1mb_samples": 538,
+            "truncated_riff_chunks_at_sample_boundary": 9,
+            "codec_counts": {
+              "IMA_ADPCM": 357,
+              "MS_ADPCM": 181
+            },
+            "sample_rate_counts": {
+              "32000": 432,
+              "44100": 106
+            },
+            "channels": 1,
+            "bits_per_sample": 4,
+            "block_align_counts": {
+              "1024": 471,
+              "2048": 67
+            },
+            "duration_of_complete_sampled_chunks_seconds": 1380.663,
+            "labels": [
+              "idle",
+              "on_load",
+              "off_load",
               "startup",
               "clutch",
-              "idle",
-              "engine_load",
-              "engine_offload",
-              "gear_effects",
-              "turbo",
-              "supercharger"
-            ]
+              "gear_change",
+              "turbodump",
+              "turbo_hiss",
+              "turbo_whine",
+              "envelope"
+            ],
+            "custom_format_fully_decoded": false
           },
           "sound_scripting_methods": [
             "Play2D",
@@ -381,7 +399,50 @@
             "ActivateReverb",
             "DeactivateReverb"
           ],
-          "vehicle_effect_definition_interface": "VehicleEffectDef"
+          "vehicle_effect_definition_interface": "VehicleEffectDef",
+          "voxpack_config": {
+            "magic": "Voxpack1",
+            "sound_groups": [
+              "CAR_MAIN",
+              "CAR_NPC",
+              "ENGINE_MAIN",
+              "ENGINE_NPC",
+              "CAR_ENGINE_VXVS",
+              "CAR_CHASSIS",
+              "MUSIC",
+              "CINEMATIC",
+              "EPIC",
+              "AMBIENCE",
+              "Passby",
+              "IMPACT",
+              "TIRE",
+              "DRIFT",
+              "SKIDS",
+              "BRAKE",
+              "SURFACES",
+              "TRANSITION",
+              "UI_NITRO",
+              "UI_PICKUP",
+              "UI_MENU",
+              "UI_HUD"
+            ],
+            "schema_capabilities": [
+              "sound_wave_bank_pack_links",
+              "priority_and_voice_stealing",
+              "loop_and_playlist",
+              "random_probability",
+              "cooldown",
+              "2d_3d_modes",
+              "actor_relative_positioning",
+              "distance_rolloff",
+              "volume_pitch_variation",
+              "fade_and_delay",
+              "reverb_snapshots",
+              "enhanced_3d",
+              "master_aux_sfx_engine_music_buses"
+            ],
+            "decoded_full_object_graph": false
+          }
         }
       }
     },
