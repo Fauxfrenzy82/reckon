@@ -7,6 +7,7 @@ on:
     paths:
       - "scripts/build_asphalt_legends_audit.py"
       - "scripts/audit_asphalt_legends_assets.py"
+      - "scripts/verify_asphalt_legends_splits.py"
       - ".github/workflows/analyze-asphalt-legends.yml"
 
 permissions:
@@ -46,34 +47,26 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install -e ".[dev,textures]"
 
-      - name: Acquire the exact 54.1.0a APKS bundle
-        shell: bash
+      - name: Reuse acquired and base-hash-verified split APKs
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          mkdir -p artifacts/asphalt-legends-54.1.0a reports/asphalt-legends-54.1.0a
-          DOWNLOAD_URL="https://dlapk1106.apk.house/storage/23/653/696/653696/split/665605/Asphalt.zip?s=FrfFwoI59YX4uy2w6_RQ6A&e=1798353534&lang=en&apk_id=495980&file_id=3568478&split_id=665605&premium_speed=0"
-          curl --fail --location --retry 5 --retry-all-errors --retry-delay 5 \
-            --connect-timeout 30 --max-time 14400 \
-            -H "User-Agent: Mozilla/5.0" \
-            "$DOWNLOAD_URL" \
-            -o artifacts/asphalt-legends-54.1.0a/Asphalt-54.1.0a.apks
-          test "$(stat -c %s artifacts/asphalt-legends-54.1.0a/Asphalt-54.1.0a.apks)" -gt 3500000000
-          md5sum artifacts/asphalt-legends-54.1.0a/Asphalt-54.1.0a.apks \
-            | tee reports/asphalt-legends-54.1.0a/acquired-md5.txt
-          sha256sum artifacts/asphalt-legends-54.1.0a/Asphalt-54.1.0a.apks \
-            | tee reports/asphalt-legends-54.1.0a/acquired-sha256.txt
-          echo "Downloaded bytes: $(stat -c %s artifacts/asphalt-legends-54.1.0a/Asphalt-54.1.0a.apks)"
+          mkdir -p reports/asphalt-legends-54.1.0a
+          gh run download 51910939077 \
+            --name asphalt-legends-54.1.0a-static-audit \
+            --dir reports/asphalt-legends-54.1.0a
+          test -f reports/asphalt-legends-54.1.0a/splits/Asphalt-54.1.0a.apk
 
       - name: Set up Android package analysis tools
         uses: android-actions/setup-android@v3
         with:
           packages: 'cmdline-tools;latest build-tools;36.0.0'
 
-      - name: Inventory all APK splits and verify the exact base APK
+      - name: Reverify all acquired split APK hashes
         run: |
-          python scripts/build_asphalt_legends_audit.py \
-            --bundle artifacts/asphalt-legends-54.1.0a/Asphalt-54.1.0a.apks \
-            --reports reports/asphalt-legends-54.1.0a
+          python scripts/verify_asphalt_legends_splits.py \
+            --root reports/asphalt-legends-54.1.0a
 
       - name: Verify all APK signatures and package identity
         shell: bash
