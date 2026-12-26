@@ -187,17 +187,34 @@ Those require Ghidra decompilation of relevant native functions, decoding of the
 
 ## 5. Audio and vehicle sound systems
 
-The `so.apk` split contains `assets/so.pack`, a 442,530,694-byte ZIP container. Its inner archive contains 78 extensionless entries and approximately 442.5 MB expanded data. The first-pass scan found GZIP and ZLIB signatures in some payloads, but most entries remain opaque.
+The `so.apk` split contains `assets/so.pack`, a 442,530,694-byte ZIP container. Its inner archive contains 78 extensionless entries and approximately 442.5 MB expanded data. The first-pass scan found GZIP and ZLIB signatures in some payloads.
 
-Sampled entries reveal:
+### Voxarch music archive — directory decoded
 
-- a `Voxarch1` marker and a `music.voxdata` label;
-- music asset references using `.mpc` names;
+One inner entry begins with the Gameloft `Voxarch1` signature. Its version-1 header, name-offset table and file records were decoded from the preserved first-megabyte sample, without needing to extract the full music payload. The resulting directory contains:
+
+| Entry type | Files | Total payload bytes |
+|---|---:|---:|
+| `.mpc` | 98 | 193,334,409 |
+| `.vxn` | 48 | 160,037,642 |
+| `.voxdata` | 1 | 40,082 |
+| **Total** | **147** | **353,412,133** |
+
+The containing Voxarch entry is 353,427,053 bytes; the remaining bytes are its directory/header and other container structures. Reckon now records each embedded filename, payload size and offset.
+
+The `.vxn` files are not ordinary flat audio files. The VGMStream VXN parser documents the Gameloft structure as a chunked container with `Afmt`, `Segm` and `Data` chunks, plus optional playlist/transition metadata (`Plst`, `Stat`, `Trsn`, `Grps`, `Gprs`). Each segment has an offset, size and sample count. For Asphalt 9, that parser identifies codec `0x0800` as Musepack. This supports a segmented/loopable music system with playlist transitions rather than a single fixed soundtrack stream.
+
+Format references: [Voxarch directory parser](https://github.com/anderlli0053/quickbms_scripts/blob/4b1dc12d721a98fcb284de98d91d651795c6daad/2/voxarch.bms) · [VGMStream Gameloft VXN parser](https://github.com/vgmstream/vgmstream/blob/cd98dc3337de202a7bf641a3e6e718546f1ecb99/src/meta/vxn.c).
+
+### Vehicle soundbanks
+
+Other sampled entries reveal:
+
 - a second observed binary header, `Vxvs`, with version-like strings such as `0.1.0` and `0.0.4`;
 - vehicle sound labels including startup, clutch, idle, engine load/off-load, generic gear effects, turbo and supercharger;
 - model-specific sound names such as Camaro, Porsche and Mustang variants.
 
-The `Vxvs` payload is not yet decoded. The labels establish a structured, vehicle-specific soundbank surface, but do not yet reveal the audio middleware or complete playback graph.
+The `Vxvs` payload is not yet decoded. The labels establish a structured, vehicle-specific soundbank surface, but do not yet reveal its complete schema, audio middleware or playback graph.
 
 ## 6. Content delivery and asset layout
 
