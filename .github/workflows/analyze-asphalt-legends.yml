@@ -8,6 +8,7 @@ on:
       - "scripts/build_asphalt_legends_audit.py"
       - "scripts/audit_asphalt_legends_assets.py"
       - "scripts/verify_asphalt_legends_splits.py"
+      - "scripts/audit_asphalt_legends_opaque_packs.py"
       - ".github/workflows/analyze-asphalt-legends.yml"
 
 permissions:
@@ -169,26 +170,41 @@ jobs:
             --splits reports/asphalt-legends-54.1.0a/splits \
             --output reports/asphalt-legends-54.1.0a/asset-parsing
 
+      - name: Fingerprint extensionless and opaque asset payloads
+        continue-on-error: true
+        run: |
+          python scripts/audit_asphalt_legends_opaque_packs.py \
+            --splits reports/asphalt-legends-54.1.0a/splits \
+            --output reports/asphalt-legends-54.1.0a/opaque-pack-analysis
+
       - name: Reconstruct managed DEX for code-path evidence
         continue-on-error: true
-        shell: bash
         env:
           JAVA_OPTS: -Xmx5g
         run: |
           set -euo pipefail
+          ROOT="reports/asphalt-legends-54.1.0a"
+          BASE="$(find "$ROOT/splits" -maxdepth 1 -type f -name 'Asphalt-54.1.0a.apk' -print -quit)"
           curl --fail --location --retry 3 \
             https://github.com/skylot/jadx/releases/download/v1.5.7/jadx-1.5.7.zip \
             -o /tmp/jadx.zip
-          mkdir -p /opt/jadx
           unzip -q /tmp/jadx.zip -d /opt/jadx
-          chmod +x /opt/jadx/bin/jadx
-          BASE="reports/asphalt-legends-54.1.0a/splits/Asphalt-54.1.0a.apk"
-          timeout 35m /opt/jadx/bin/jadx --deobf --show-bad-code --threads-count 2 \
-            --output-dir reports/asphalt-legends-54.1.0a/jadx "$BASE" \
-            2>&1 | tee reports/asphalt-legends-54.1.0a/jadx.log
-          grep -RniE 'loadLibrary|native |Vulkan|OpenGL|TouchDrive|nitro|drift|collision|physics|asset|obb|split|download|patch|multiplayer|matchmaking|socket|http' \
-            reports/asphalt-legends-54.1.0a/jadx/sources \
-            > reports/asphalt-legends-54.1.0a/jadx-keyword-index.txt || true
+          OUT="$ROOT/jadx"
+          mkdir -p "$OUT"
+          set +e
+          timeout 35m /opt/jadx/bin/jadx --deobf --show-bad-code \
+            --threads-count 2 --output-dir "$OUT" "$BASE" \
+            2>&1 | tee "$ROOT/jadx.log"
+          JADX_STATUS=${PIPESTATUS[0]}
+          set -e
+          printf '%s\n' "$JADX_STATUS" > "$ROOT/jadx-exit-code.txt"
+          grep -RniE \
+            'PrewarmService|AssetPackManager|GameActivity|SwappyDisplayManager|Vehicle|Car|Race|Track|Physics|Collision|Nitro|Drift|Steer|Shader|Metashader|Vulkan|OpenGL|Asphalt9' \
+            "$OUT" > "$ROOT/jadx-keyword-index.txt" || true
+          find "$OUT/sources/com/gameloft" -type f -name '*.java' \
+            > "$ROOT/gameloft-class-index.txt" 2>/dev/null || true
+          echo "JADX exit code: $JADX_STATUS"
+          echo "Decompiled Java files: $(find "$OUT/sources" -type f -name '*.java' | wc -l)"
 
       - name: Build final evidence summary
         if: always()
@@ -213,6 +229,10 @@ jobs:
           if (root/"asset-parsing/asset-format-audit.json").exists():
               parsed=json.loads((root/"asset-parsing/asset-format-audit.json").read_text())
               additions.append("\n## Parsed game asset evidence\n\n"+json.dumps(parsed,indent=2)+"\n")
+          if (root/"opaque-pack-analysis/opaque-asset-pack-audit.md").exists():
+              additions.append("\n## Opaque asset pack evidence\n\n"+(root/"opaque-pack-analysis/opaque-asset-pack-audit.md").read_text()+"\n")
+          if (root/"jadx-exit-code.txt").exists():
+              additions.append("\n## DEX decompilation status\n\nExit code: "+(root/"jadx-exit-code.txt").read_text().strip()+"\n")
           if (root/"signatures/certificate-fingerprints.txt").exists():
               additions.append("\n## Signing fingerprints\n\n"+(root/"signatures/certificate-fingerprints.txt").read_text()+"\n")
           with base.open("a") as f: f.write("\n".join(additions))
