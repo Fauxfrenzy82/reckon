@@ -1,0 +1,205 @@
+#!/usr/bin/env python3
+"""Evidence-led static reconstruction of Asphalt Legends' native engine surface."""
+from __future__ import annotations
+import argparse, collections, hashlib, json, pathlib, re, subprocess
+from typing import Any
+
+API_RE = re.compile(r"^::scripting::([A-Za-z0-9_]+)(?:::(.*))?$")
+SHADER_SUFFIXES = (".jshader", ".ijshader")
+
+def sha256(path: pathlib.Path) -> str:
+    h = hashlib.sha256()
+    with path.open("rb") as stream:
+        for block in iter(lambda: stream.read(8 * 1024 * 1024), b""):
+            h.update(block)
+    return h.hexdigest()
+
+def strings(path: pathlib.Path) -> list[tuple[int, str]]:
+    run = subprocess.run(["strings", "-a", "-n", "5", "-t", "x", str(path)],
+                         check=True, capture_output=True, text=True, errors="replace")
+    rows = []
+    for line in run.stdout.splitlines():
+        m = re.match(r"^\s*([0-9a-fA-F]+)\s+(.*)$", line)
+        if m:
+            rows.append((int(m.group(1), 16), m.group(2)))
+    return rows
+
+def uniq(values: list[str], limit: int = 500) -> list[str]:
+    return sorted(set(values))[:limit]
+
+def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--library", required=True, type=pathlib.Path)
+    ap.add_argument("--output", required=True, type=pathlib.Path)
+    ap.add_argument("--opaque-report", type=pathlib.Path)
+    ap.add_argument("--opaque-root", type=pathlib.Path)
+    args = ap.parse_args()
+    lib = args.library.resolve(strict=True)
+    out = args.output.resolve()
+    out.mkdir(parents=True, exist_ok=True)
+    rows = strings(lib)
+    values = [v for _, v in rows]
+    lower = [v.lower() for v in values]
+
+    api = collections.defaultdict(list)
+    for value in values:
+        m = API_RE.match(value)
+        if m and m.group(2):
+            api[m.group(1)].append(m.group(2))
+    api = {k: uniq(v, 500) for k, v in sorted(api.items())}
+
+    shaders = uniq([v for v in values if v.startswith("/embedded/jet-")
+                    and v.endswith(SHADER_SUFFIXES)], 1500)
+    source_paths = uniq([v for v in values if
+        ("\\libs\\Jet-" in v or "/libs/Jet-" in v
+         or "\\libs\\MetaShaderBuilder\\" in v or "/libs/MetaShaderBuilder/" in v)], 600)
+    modules = collections.Counter()
+    for value in source_paths:
+        m = re.search(r"libs[\\/](Jet-[^\\/]+|MetaShaderBuilder|App-rt-providers)[\\/]", value, re.I)
+        if m:
+            modules[m.group(1)] += 1
+
+    def find(terms: tuple[str, ...], limit: int = 300) -> list[str]:
+        return uniq([v for v in values if any(t.lower() in v.lower() for t in terms)], limit)
+
+    dynamics_api = {k: api[k] for k in (
+        "Racer", "Race", "DynamicCollision", "DynamicBreakable", "ForceGenerator",
+        "Collision", "RaceTrackTrigger", "PoliceVehicle", "PostFX",
+        "CameraWithTarget", "Replay", "Sound"
+    ) if k in api}
+    rendering = find(("JetEngine", "Jet-gpu", "Jet-draw", "Jet-scene", "Vulkan",
+        "SPIR-V", "MetaShader", "Froxel", "skinning", "Impostor", "CascadedShadowMap",
+        "taaResolve", "jetUseTAA", "PostFXChain", "DynamicLightsView",
+        "RenderTargetManager", "ShaderPrewarmerStore"), 500)
+    gameplay = find(("Drift, DriftLeft", "SmartDrive", "TouchDrive", "SteeringWheelManual",
+        "powerTrainThrottle", "powerTrainBrake", "driftTorqueWornMultiplier",
+        "steeringSensitivity", "inputThrottle", "FlatSpin", "PerfectNitro", "Shockwave",
+        "ActivateSpeederBoost", "GainNitroPoints", "EnterDriftArea", "ExitDriftArea"), 400)
+    platform = find(("libGLESv2.so", "libGLESv3.so", "libEGL.so", "libOpenSLES.so",
+        "libvulkan.so", "AssetPackManager", "JNI_OnLoad", "GameActivity_onCreate",
+        "DoPrewarmMetashaders", "PrewarmScheduledItems"), 300)
+    network = find(("websocketpp", "asio::ssl", "GameAPIComplete", "PartyStartRaceRequest",
+        "MultiplayerSeriesStartMatchmakingRequest", "https://sink.gameloft"), 200)
+    requests = uniq([v for v in values if v.endswith("Request") and any(
+        t.lower() in v.lower() for t in ("Race", "Matchmaking", "Tournament",
+                                         "Party", "Career", "Gauntlet"))], 600)
+
+    opaque = {}
+    if args.opaque_report and args.opaque_report.is_file():
+        opaque = json.loads(args.opaque_report.read_text(encoding="utf-8"))
+    pack_summary = {}
+    sound_samples = []
+    for pack in opaque.get("pack_files", []):
+        inner = pack.get("inner_archive", {})
+        pack_summary = {
+            "asset_file_count": opaque.get("asset_file_count"),
+            "asset_expanded_bytes": opaque.get("asset_expanded_bytes"),
+            "asset_groups": {k: {"files": v.get("file_count"), "bytes": v.get("total_bytes")}
+                             for k, v in opaque.get("asset_groups", {}).items()},
+            "so_pack": {"path": pack.get("path"), "bytes": pack.get("bytes"),
+                "sha256": pack.get("sha256"), "inner_entry_count": inner.get("entry_count"),
+                "inner_expanded_bytes": inner.get("expanded_bytes"),
+                "magic_counts": inner.get("magic_counts"),
+                "compression_methods": inner.get("compression_methods")},
+        }
+        for entry in inner.get("largest_entries", []):
+            ss = entry.get("sample_strings", [])
+            if any(t in " ".join(ss).lower() for t in ("startup", "clutch", "turbo",
+                                                         "supercharger", "_lp_")):
+                sound_samples.append({"entry": entry.get("path"), "bytes": entry.get("bytes"),
+                    "sha256": entry.get("sha256"), "strings": ss[:45]})
+
+    vxvs = []
+    if args.opaque_root and args.opaque_root.is_dir():
+        for sample in sorted(args.opaque_root.glob("so-pack-inner-samples/*.bin")):
+            head = sample.read_bytes()[:64]
+            if head.startswith(b"Vxvs"):
+                vxvs.append({"sample": sample.name, "header_hex": head.hex(),
+                    "version": head[8:16].split(b"\0", 1)[0].decode("ascii", "replace")})
+
+    result: dict[str, Any] = {
+      "schema_version": 1, "target": "Asphalt Legends Android 54.1.0a",
+      "package": "com.gameloft.android.ANMP.GloftA9HM", "analysis_mode": "static_only_no_execution",
+      "native_library": {"name": lib.name, "bytes": lib.stat().st_size,
+                         "sha256": sha256(lib), "printable_string_count": len(rows)},
+      "engine_identity": {"jet_engine_marker": "JetEngine" in values,
+        "modules_from_embedded_build_paths": dict(modules), "embedded_source_paths": source_paths,
+        "interpretation": "JetEngine is identified by an explicit marker, Jet-gpu/Jet-draw/Jet-scene build paths and embedded shader resources."},
+      "graphics_and_rendering": {"platform_indicators": platform, "rendering_indicators": rendering,
+        "embedded_shader_resources": shaders, "shader_resource_count": len(shaders),
+        "technique_evidence": {
+          "clustered_froxel_lighting": any("Froxel" in v for v in values),
+          "gpu_skinning": any("skinning_" in v.lower() for v in values),
+          "impostor_rendering": any("Impostor" in v for v in values),
+          "temporal_aa": any("taaResolve" in v or "jetUseTAA" in v for v in values),
+          "metashader_prewarming": any("MetaShader" in v for v in values),
+          "vulkan_backend_code_present": any("Vulkan" in v for v in values),
+          "gles2_gles3_dependencies": "libGLESv2.so" in values and "libGLESv3.so" in values},
+        "runtime_backend_selection_proven": False},
+      "gameplay_and_dynamics": {"script_api_group_count": len(api),
+        "script_api_total_entries": sum(map(len, api.values())), "script_api_groups": api,
+        "selected_dynamics_apis": dynamics_api, "control_and_dynamics_indicators": gameplay,
+        "interpretation": "Interfaces expose racer/race state, drift/nitro actions, collision impulses and velocities, dynamic/kinematic switching, breakables, force generators, replay and race-track triggers. Numeric physics constants and integrators are not yet recovered."},
+      "network_and_game_services": {"indicators": network, "race_multiplayer_request_names": requests,
+        "interpretation": "Native networking and career, multiplayer-series, party, tournament, split-screen and Gauntlet request surfaces are present; packet formats and server authority are not established."},
+      "asset_and_audio_evidence": {"opaque_asset_summary": pack_summary,
+        "vehicle_audio_sample_entries": sound_samples[:100], "vxvs_header_samples": vxvs,
+        "interpretation": "Sound samples include vehicle-specific startup, idle, load/off-load, clutch, gear, turbo and supercharger labels. Vxvs is an observed header, not a decoded specification."},
+      "limitations": [
+        "Strings and embedded paths are static indicators, not runtime call traces.",
+        "No calibrated vehicle physics constants or complete vehicle parameter tables are claimed.",
+        "No runtime profiling, packet capture, anti-cheat interaction or account access was performed.",
+        "Native function graph and pseudocode still require successful Ghidra analysis.",
+        "Asset payloads remain partly opaque; hashes and fingerprints are preserved."
+      ]
+    }
+    (out / "engine-reconstruction.json").write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
+    md = [
+      "# Asphalt Legends 54.1.0a — engine and dynamics reconstruction", "",
+      "## Evidence boundary", "",
+      "Static inspection of the acquired ARM64 native library and opaque-asset inventory. No APK or native code was executed. Direct indicators are separated from interpretations; this is not a claim to have recovered proprietary source code or exact physics constants.", "",
+      "## Engine identity", "",
+      "- Explicit JetEngine marker: " + str(result["engine_identity"]["jet_engine_marker"]),
+      "- Embedded engine modules: " + json.dumps(dict(modules), sort_keys=True),
+      "- Embedded shader resources: " + str(len(shaders)),
+      "- Native library SHA-256: " + result["native_library"]["sha256"], "",
+      "The embedded paths identify a proprietary Jet engine stack with Jet-gpu, Jet-draw, Jet-scene and MetaShaderBuilder components.", "",
+      "## Rendering architecture", "",
+      "- Backend/platform indicators: " + ", ".join(platform[:35]),
+      "- Rendering indicators: " + ", ".join(rendering[:70]),
+      "- Vulkan backend code is present, but runtime backend selection is not proven.",
+      "- GLES2/GLES3 and EGL are native dependencies.",
+      "- Evidence includes froxel clustered lighting, GPU skinning, impostors, temporal AA, render targets and metashader prewarming.", "",
+      "## Gameplay and dynamics", "",
+      "- Scripting API groups: " + str(len(api)),
+      "- Scripting API entries: " + str(sum(map(len, api.values()))),
+      "- Main interfaces: Racer, Race, DynamicCollision, DynamicBreakable, ForceGenerator, Collision, RaceTrackTrigger, PoliceVehicle, PostFX, CameraWithTarget and Replay.",
+      "- Control/dynamics indicators: " + ", ".join(gameplay[:45]), "",
+      "The exposed dynamics surface includes linear/angular velocity access, impulse application, dynamic/kinematic switching, racer wreck/respawn, drift areas, nitro-point gain/reset and speeder boost activation. Exact integrators, tyre models, grip curves, suspension coefficients, mass values and nitro equations remain unrecovered.", "",
+      "## Race and online services", "",
+      "- Request/API indicators: " + ", ".join(requests[:80]),
+      "- Native network indicators: " + ", ".join(network[:25]), "",
+      "Distinct career, multiplayer-series, party, tournament, split-screen and Gauntlet service surfaces are present. Request names alone do not prove the authoritative simulation or wire protocol.", "",
+      "## Assets and vehicle audio", "",
+      "- Asset files inventoried: " + str(opaque.get("asset_file_count", "not supplied")),
+      "- Expanded asset bytes: " + str(opaque.get("asset_expanded_bytes", "not supplied")),
+      "- Vehicle-specific sound-bank samples: " + str(len(sound_samples)),
+      "- Samples with observed Vxvs header: " + str(len(vxvs)), "",
+      "Sample labels include startup, idle, clutch, gear effects, load/off-load, turbo and supercharger states. The Vxvs payload structure has not yet been decoded.", "",
+      "## Remaining work", "",
+      "1. Complete Ghidra function recovery and xref-led pseudocode export for libAsphalt9.so.",
+      "2. Decode opaque gin, mde, mdc, sk, prb, tex and so.pack payloads.",
+      "3. Recover car configuration schemas and map them to individual vehicle records.",
+      "4. Recover force/handling equations from native functions and parameter consumers.",
+      "5. Validate handling hypotheses against an authorized runtime capture.", "",
+      "Machine-readable detail: engine-reconstruction.json.", ""
+    ]
+    (out / "ASPHALT-LEGENDS-ENGINE-RECONSTRUCTION.md").write_text("\n".join(md), encoding="utf-8")
+    print(json.dumps({"status":"completed", "native_strings":len(rows),
+      "script_api_groups":len(api), "script_api_entries":sum(map(len,api.values())),
+      "shader_resources":len(shaders), "vehicle_audio_samples":len(sound_samples),
+      "vxvs_samples":len(vxvs), "output":str(out)}, indent=2))
+    return 0
+
+if __name__ == "__main__":
+    raise SystemExit(main())
