@@ -208,6 +208,39 @@ def main() -> int:
     opaque = {}
     if args.opaque_report and args.opaque_report.is_file():
         opaque = json.loads(args.opaque_report.read_text(encoding="utf-8"))
+    asset_group_payload_samples = []
+    for sample_meta in opaque.get("asset_group_samples", []):
+        sample_rel = sample_meta.get("sample_file")
+        if not sample_rel or not args.opaque_root:
+            continue
+        sample_path = args.opaque_root / sample_rel
+        if not sample_path.is_file():
+            continue
+        raw_sample = sample_path.read_bytes()
+        if raw_sample.startswith(b"\\x89jtex"):
+            format_hint = "jet_texture_jtex"
+        elif raw_sample.startswith(b"\\x89jmox"):
+            format_hint = "jet_mesh_jmox"
+        elif raw_sample.startswith(b"Vxvs"):
+            format_hint = "gameloft_vxvs_soundbank"
+        else:
+            format_hint = "unclassified_extensionless_asset"
+        asset_group_payload_samples.append({
+            "group": pathlib.PurePosixPath(sample_meta.get("path", "")).parts[1]
+                if len(pathlib.PurePosixPath(sample_meta.get("path", "")).parts) > 1 else "root",
+            "path": sample_meta.get("path"),
+            "bytes": sample_meta.get("bytes"),
+            "sample_file": sample_rel,
+            "format_hint": format_hint,
+            "first_128_bytes_hex": raw_sample[:128].hex(),
+            "sample_entropy": sample_meta.get("sample_1mb_entropy"),
+            "signatures": sample_meta.get("signatures_first_1mb", []),
+            "zstd_magic_offsets": [m.start() for m in re.finditer(b"\\x28\\xb5\\x2f\\xfd", raw_sample)],
+            "gzip_magic_offsets": [m.start() for m in re.finditer(b"\\x1f\\x8b\\x08", raw_sample)],
+            "zlib_candidate_offsets": [m.start() for m in re.finditer(rb"\\x78[\\x01\\x5e\\x9c\\xda]", raw_sample)],
+            "sample_strings": [x.decode("utf-8", "replace") for x in
+                re.findall(rb"[\\x20-\\x7e]{4,}", raw_sample)][:60]
+        })
     pack_summary = {}
     sound_samples = []
     voxarch_indexes = []
@@ -443,6 +476,12 @@ def main() -> int:
       "network_and_game_services": {"indicators": network, "race_multiplayer_request_names": requests,
         "interpretation": "Native networking and career, multiplayer-series, party, tournament, split-screen and Gauntlet request surfaces are present; packet formats and server authority are not established."},
       "android_host_and_prewarming": java_evidence,
+      "asset_payload_samples": {
+        "sample_count": len(asset_group_payload_samples),
+        "format_hint_counts": dict(collections.Counter(x["format_hint"] for x in asset_group_payload_samples)),
+        "groups": sorted(set(x["group"] for x in asset_group_payload_samples)),
+        "samples": asset_group_payload_samples
+      },
       "asset_and_audio_evidence": {"opaque_asset_summary": pack_summary,
         "vehicle_audio_sample_entries": sound_samples[:100], "vxvs_header_samples": vxvs,
         "voxarch_music_archives": voxarch_indexes,
@@ -458,6 +497,9 @@ def main() -> int:
       ]
     }
     (out / "engine-reconstruction.json").write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
+    if asset_group_payload_samples:
+        (out / "asset-group-payload-index.json").write_text(
+            json.dumps({"samples":asset_group_payload_samples}, indent=2) + "\n", encoding="utf-8")
     if voxarch_indexes:
         (out / "voxarch-music-index.json").write_text(
             json.dumps({"format_reference":"https://github.com/anderlli0053/quickbms_scripts/blob/4b1dc12d721a98fcb284de98d91d651795c6daad/2/voxarch.bms",
@@ -472,6 +514,11 @@ def main() -> int:
       "# Asphalt Legends 54.1.0a — engine and dynamics reconstruction", "",
       "## Evidence boundary", "",
       "Static inspection of the acquired ARM64 native library and opaque-asset inventory. No APK or native code was executed. Direct indicators are separated from interpretations; this is not a claim to have recovered proprietary source code or exact physics constants.", "",
+      "## Extensionless asset payload samples", "",
+      "- Representative samples: " + str(len(asset_group_payload_samples)),
+      "- Format hints: " + json.dumps(dict(collections.Counter(x["format_hint"] for x in asset_group_payload_samples))),
+      "- Sampled groups: " + ", ".join(sorted(set(x["group"] for x in asset_group_payload_samples))), "",
+      "The sample index preserves the first MiB of the largest files from each asset group. Direct markers include the Jet-specific jtex texture header and jmox model/mesh header; compression signatures and embedded strings are recorded without assuming that every payload is fully decoded.", "",
       "## Engine identity", "",
       "- Explicit JetEngine marker: " + str(result["engine_identity"]["jet_engine_marker"]),
       "- Embedded engine modules: " + json.dumps(dict(modules), sort_keys=True),
