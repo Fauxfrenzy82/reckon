@@ -152,9 +152,15 @@ def main() -> int:
 
         try:
             game_report = inspect_game_data(subset_path)
+            if not subset_entries:
+                game_report["engine_assessment"]["interpretation"] = (
+                    "No recognized extension-based game assets were present in this subset. "
+                    "Track, vehicle, collision, PIG, Clara and texture decoders had no matching "
+                    "payloads to inspect; engine classification remains undetermined."
+                )
             write_json(output / "game-data-inspection.json", game_report)
             results["game_data"] = {
-                "status": "parsed",
+                "status": "no_known_extension_payloads" if not subset_entries else "parsed",
                 "track_count": len(game_report.get("levels", [])),
                 "vehicle_model_count": game_report.get("vehicle_model_count", 0),
                 "collision_shape_count": game_report.get("shape_definitions", {}).get(
