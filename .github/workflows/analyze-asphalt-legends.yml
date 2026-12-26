@@ -74,14 +74,13 @@ jobs:
             --bundle artifacts/asphalt-legends-54.1.0a/Asphalt-54.1.0a.apks \
             --reports reports/asphalt-legends-54.1.0a
 
-      - name: Verify base and split APK signatures and package identity
+      - name: Verify all APK signatures and package identity
         shell: bash
         run: |
           set -euo pipefail
           ROOT="reports/asphalt-legends-54.1.0a"
           APK_ROOT="$ROOT/splits"
           APKSIGNER="$ANDROID_HOME/build-tools/36.0.0/apksigner"
-          ANALYZER="$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer"
           mkdir -p "$ROOT/signatures"
           for APK in "$APK_ROOT"/*.apk; do
             NAME="$(basename "$APK")"
@@ -92,16 +91,16 @@ jobs:
           done
           BASE="$(find "$APK_ROOT" -maxdepth 1 -type f -name 'Asphalt-54.1.0a.apk' -print -quit)"
           test -n "$BASE"
-          "$ANALYZER" apk summary "$BASE" > "$ROOT/apk-summary.txt"
-          "$ANALYZER" manifest print "$BASE" > "$ROOT/AndroidManifest.xml"
-          "$ANALYZER" manifest permissions "$BASE" > "$ROOT/permissions.txt"
-          "$ANALYZER" manifest min-sdk "$BASE" > "$ROOT/min-sdk.txt"
-          "$ANALYZER" manifest target-sdk "$BASE" > "$ROOT/target-sdk.txt"
-          "$ANALYZER" dex list "$BASE" > "$ROOT/dex-list.txt"
-          "$ANALYZER" dex packages --defined-only "$BASE" > "$ROOT/dex-defined-classes.txt"
-          "$ANALYZER" dex packages "$BASE" > "$ROOT/dex-all-class-references.txt"
+          test -s "$ROOT/apk-summary.txt"
           grep -Fq "com.gameloft.android.ANMP.GloftA9HM" "$ROOT/apk-summary.txt"
-          grep -Eiq "version.*54\\.1\\.0a|54\\.1\\.0a" "$ROOT/apk-summary.txt"
+          grep -Eiq "54\\.1\\.0a" "$ROOT/apk-summary.txt"
+          EXPECTED_CERT="2173a248e2b11f9760b9167f398b183c92816cf8fc74afd3c64b22eddf50481c"
+          for SIGNATURE in "$ROOT"/signatures/*.txt; do
+            NORMALIZED="$(tr '[:upper:]' '[:lower:]' < "$SIGNATURE")"
+            echo "$NORMALIZED" | grep -Fq "$EXPECTED_CERT"
+          done
+          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$BASE" \
+            > "$ROOT/aapt-badging.txt" 2> "$ROOT/aapt-badging-errors.txt" || true
           cat "$ROOT/apk-summary.txt"
           cat "$ROOT/signatures/certificate-fingerprints.txt"
 
@@ -200,14 +199,38 @@ jobs:
               additions.append("\\n## Android package summary\\n\\n"+(root/"apk-summary.txt").read_text()[:12000]+"\\n")
           if (root/"signatures/certificate-fingerprints.txt").exists():
               additions.append("\\n## Signing fingerprints\\n\\n"+(root/"signatures/certificate-fingerprints.txt").read_text()+"\\n")
-          with base.open("a") as f: f.write("\\n".join(additions))
+          with base.open("a") as f: f.write("\n".join(additions))
+          print(base.read_text(encoding="utf-8"))
+          if (root/"bundle-and-splits.json").exists():
+              data=json.loads((root/"bundle-and-splits.json").read_text())
+              print("AUDIT_METRICS", json.dumps({
+                  "split_count": data.get("split_count"),
+                  "bundle_bytes": data.get("bundle",{}).get("bytes"),
+                  "bundle_md5": data.get("bundle",{}).get("md5"),
+                  "bundle_md5_matches_listing": data.get("bundle",{}).get("md5_matches_listing"),
+                  "native_libraries": len(data.get("native_libraries",[])),
+                  "dex_files": len(data.get("dex_files",[])),
+                  "nested_archives": len(data.get("nested_archives",[]))
+              }, sort_keys=True))
           PY
 
-      - name: Upload complete static audit dossier
+      - name: Upload static audit report
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: asphalt-legends-54.1.0a-static-audit
-          path: reports/asphalt-legends-54.1.0a/
+          name: asphalt-legends-54.1.0a-audit-report
+          path: |
+            reports/asphalt-legends-54.1.0a/
+            !reports/asphalt-legends-54.1.0a/splits/**
           if-no-files-found: warn
+          retention-days: 90
+
+      - name: Upload acquired APK split files
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: asphalt-legends-54.1.0a-split-apks
+          path: reports/asphalt-legends-54.1.0a/splits/
+          if-no-files-found: warn
+          compression-level: 0
           retention-days: 90
